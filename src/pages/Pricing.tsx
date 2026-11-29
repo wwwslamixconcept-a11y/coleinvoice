@@ -1,0 +1,334 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { getSubscriptionStatus, submitPaymentRequest, type SubscriptionInfo } from '../lib/subscription'
+import { uploadReceipt } from '../lib/storage'
+import { supabase } from '../lib/supabase'
+import { Check, Crown, AlertCircle, CheckCircle, Clock, Upload, FileText, X } from 'lucide-react'
+import type { AdminSettings, PaymentRequest } from '../lib/types'
+
+export default function Pricing() {
+  const { user } = useAuth()
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null)
+  const [settings, setSettings] = useState<AdminSettings | null>(null)
+  const [payments, setPayments] = useState<PaymentRequest[]>([])
+  const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  // Payment form state
+  const [paymentRef, setPaymentRef] = useState('')
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  useEffect(() => {
+    Promise.all([
+      getSubscriptionStatus(),
+      supabase.from('admin_settings').select('*').maybeSingle(),
+      user ? supabase.from('payment_requests').select('*').order('created_at', { ascending: false }).then(({ data }) => data || []) : Promise.resolve([]),
+    ]).then(([sub, settingsRes, paymentData]) => {
+      setSubscription(sub as SubscriptionInfo)
+      setSettings((settingsRes.data || null) as AdminSettings | null)
+      setPayments(paymentData as PaymentRequest[])
+      setLoading(false)
+    })
+  }, [user])
+
+  const refreshPayments = async () => {
+    if (!user) return
+    const { data } = await supabase.from('payment_requests').select('*').order('created_at', { ascending: false })
+    setPayments((data || []) as PaymentRequest[])
+  }
+
+  const handleSubmitPayment = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    if (!user || !settings) return
+    if (!paymentRef.trim()) {
+      setError('Please enter a payment reference.')
+      return
+    }
+    if (!receiptFile) {
+      setError('Please upload proof of payment.')
+      return
+    }
+    if (receiptFile.size > 5 * 1024 * 1024) {
+      setError('Receipt file must be under 5MB.')
+      return
+    }
+
+    setSubmitting(true)
+    const { url, error: uploadError } = await uploadReceipt(receiptFile, user.id)
+    if (uploadError || !url) {
+      setError(uploadError || 'Failed to upload receipt.')
+      setSubmitting(false)
+      return
+    }
+
+    const { error: submitError } = await submitPaymentRequest(
+      settings.subscription_price,
+      paymentRef,
+      url
+    )
+    if (submitError) {
+      setError(submitError)
+    } else {
+      setSuccess('Payment submitted! Your subscription is awaiting verification by our admin.')
+      setShowPaymentForm(false)
+      setPaymentRef('')
+      setReceiptFile(null)
+      refreshPayments()
+    }
+    setSubmitting(false)
+  }
+
+  const freeFeatures = [
+    'Unlimited document creation',
+    '5 PDF downloads per month',
+    'One template per document type',
+    'Business logo upload',
+    'Automatic calculations',
+    'Document preview, saving & editing',
+    'Swift Invoice watermark on PDFs',
+  ]
+
+  const premiumFeatures = [
+    'Everything in Free, plus:',
+    'Unlimited PDF downloads',
+    'Document printing',
+    'No Swift Invoice watermark',
+    'Multiple professional templates',
+    'Advanced document customization',
+    'Saved customer profiles',
+    'Recurring invoices',
+    'Automatic payment reminders',
+    'Business reports & analytics',
+  ]
+
+  if (loading) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600"></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="app-canvas px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="section-label text-brand-600">Swift Invoice Pro</p>
+        <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-[#0b1740] sm:text-5xl">Upgrade to <span className="text-brand-600">PRO</span><br />for unlimited access</h1>
+        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-500">Sign your way, create polished documents, and keep your business looking professional every time.</p>
+        <div className="mx-auto mt-7 max-w-md rounded-3xl border border-brand-100 bg-white p-4 shadow-sm"><div className="invoice-hero-card"><span className="text-2xl font-extrabold text-emerald-500">INVOICE</span><div className="mt-4 h-2 rounded bg-emerald-100" /><div className="mt-3 grid grid-cols-3 gap-2">{[1, 2, 3].map((item) => <div key={item} className="h-10 rounded bg-slate-50" />)}</div></div><p className="mt-4 text-sm font-bold text-[#0b1740]">Sign your way — draw or upload</p></div>
+      </div>
+
+      {/* Current subscription status */}
+      {user && subscription && (
+        <div className="mx-auto mt-8 max-w-2xl">
+          {subscription.is_premium ? (
+            <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
+              <CheckCircle className="h-6 w-6 text-green-600" />
+              <div>
+                <p className="font-semibold text-green-900">You're on Premium</p>
+                <p className="text-sm text-green-700">
+                  {subscription.expires_at && `Active until ${new Date(subscription.expires_at).toLocaleDateString()}`}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <Crown className="h-6 w-6 text-slate-400" />
+              <div>
+                <p className="font-semibold text-slate-900">You're on the Free Plan</p>
+                <p className="text-sm text-slate-600">Upgrade below to unlock premium features.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Plans */}
+      <div className="mx-auto mt-12 grid max-w-4xl gap-8 md:grid-cols-2">
+        {/* Free Plan */}
+        <div className="card p-8">
+          <h3 className="text-lg font-semibold text-slate-900">Free Plan</h3>
+          <p className="mt-1 text-sm text-slate-500">Perfect for getting started</p>
+          <p className="mt-4 text-4xl font-bold text-slate-900">
+            ₦0<span className="text-base font-normal text-slate-500">/month</span>
+          </p>
+          <ul className="mt-6 space-y-3">
+            {freeFeatures.map((f) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-brand-600" />
+                <span className="text-sm text-slate-700">{f}</span>
+              </li>
+            ))}
+          </ul>
+          {!user ? (
+            <Link to="/register" className="btn-secondary mt-8 w-full justify-center">Start Free</Link>
+          ) : (
+            <div className="mt-8 rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-600">
+              You're currently on this plan
+            </div>
+          )}
+        </div>
+
+        {/* Premium Plan */}
+        <div className="card border-2 border-brand-200 bg-brand-50 p-8">
+          <div className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-brand-600" />
+            <h3 className="text-lg font-semibold text-brand-900">Premium Plan</h3>
+          </div>
+          <p className="mt-1 text-sm text-brand-700">For growing businesses</p>
+          <p className="mt-4 text-4xl font-bold text-slate-900">
+            ₦{settings?.subscription_price.toLocaleString() || '2,000'}
+            <span className="text-base font-normal text-slate-500">/month</span>
+          </p>
+          <ul className="mt-6 space-y-3">
+            {premiumFeatures.map((f, i) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className={`mt-0.5 h-5 w-5 flex-shrink-0 ${i === 0 ? 'opacity-0' : 'text-brand-600'}`} />
+                <span className={`text-sm ${i === 0 ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{f}</span>
+              </li>
+            ))}
+          </ul>
+          {user && subscription?.is_premium ? (
+            <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">
+              Premium Active
+            </div>
+          ) : user ? (
+            <button
+              onClick={() => setShowPaymentForm(true)}
+              className="btn-primary mt-8 w-full justify-center"
+            >
+              Upgrade to Premium
+            </button>
+          ) : (
+            <Link to="/register" className="btn-primary mt-8 w-full justify-center">Sign up to Upgrade</Link>
+          )}
+        </div>
+      </div>
+
+      {/* Payment requests history */}
+      {user && payments.length > 0 && (
+        <div className="mx-auto mt-12 max-w-4xl">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900">Your Payment Submissions</h2>
+          <div className="card divide-y divide-slate-200">
+            {payments.map((payment) => (
+              <div key={payment.id} className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-3">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+                    payment.status === 'approved' ? 'bg-green-50 text-green-600' :
+                    payment.status === 'rejected' ? 'bg-red-50 text-red-600' :
+                    'bg-amber-50 text-amber-600'
+                  }`}>
+                    {payment.status === 'approved' ? <CheckCircle className="h-5 w-5" /> :
+                     payment.status === 'rejected' ? <X className="h-5 w-5" /> :
+                     <Clock className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <p className="font-medium text-slate-900">₦{payment.amount.toLocaleString()}</p>
+                    <p className="text-sm text-slate-500">Ref: {payment.payment_reference}</p>
+                    {payment.admin_note && (
+                      <p className="text-xs text-slate-500 mt-1">Admin note: {payment.admin_note}</p>
+                    )}
+                  </div>
+                </div>
+                <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+                  payment.status === 'approved' ? 'bg-green-50 text-green-700' :
+                  payment.status === 'rejected' ? 'bg-red-50 text-red-700' :
+                  'bg-amber-50 text-amber-700'
+                }`}>
+                  {payment.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Payment form modal */}
+      {showPaymentForm && settings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPaymentForm(false)}>
+          <div className="card max-h-[90vh] max-w-lg overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-900">Upgrade to Premium</h2>
+              <button onClick={() => setShowPaymentForm(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {error && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                {error}
+              </div>
+            )}
+            {success && (
+              <div className="mb-4 flex items-start gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-700">
+                <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                {success}
+              </div>
+            )}
+
+            {/* Bank details */}
+            <div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <p className="mb-3 font-semibold text-slate-900">Payment Instructions</p>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Amount:</span>
+                  <span className="font-semibold text-slate-900">₦{settings.subscription_price.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Bank:</span>
+                  <span className="font-semibold text-slate-900">{settings.bank_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Account Number:</span>
+                  <span className="font-semibold text-slate-900">{settings.account_number}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Account Name:</span>
+                  <span className="font-semibold text-slate-900">{settings.account_name}</span>
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Transfer the amount to the account above, then submit your proof of payment below. Your premium will be activated after admin verification.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmitPayment} className="space-y-4">
+              <div>
+                <label className="label-field">Payment Reference</label>
+                <input
+                  className="input-field"
+                  placeholder="e.g. Transfer reference number"
+                  value={paymentRef}
+                  onChange={(e) => setPaymentRef(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label-field">Proof of Payment (Screenshot or photo)</label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 p-6 text-sm text-slate-500 hover:border-brand-400 hover:bg-brand-50">
+                  <Upload className="h-5 w-5" />
+                  {receiptFile ? receiptFile.name : 'Click to upload (max 5MB)'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,application/pdf"
+                    className="hidden"
+                    onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
+                  />
+                </label>
+              </div>
+              <button type="submit" disabled={submitting} className="btn-primary w-full justify-center">
+                {submitting ? 'Submitting...' : 'Submit Payment for Verification'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, Download, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, X } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { recordPdfDownload } from '../lib/subscription'
+import { generatePDF } from '../lib/pdf'
+import { calculateTotal } from '../lib/calculations'
+import type { DocumentData, LineItem } from '../lib/types'
+import { InvoicePreview } from './DocumentEditor'
+
+export default function DocumentView() {
+  const { id } = useParams()
+  const [doc, setDoc] = useState<DocumentData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [showSend, setShowSend] = useState(false)
+  const [recipient, setRecipient] = useState('')
+  const [message, setMessage] = useState('Please find your invoice attached.')
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => { if (id) load(id) }, [id])
+  async function load(documentId: string) { const { data } = await supabase.from('documents').select('*').eq('id', documentId).maybeSingle(); if (data) { const value = data as DocumentData; const items = typeof value.items === 'string' ? JSON.parse(value.items as unknown as string) as LineItem[] : value.items; setDoc({ ...value, items: Array.isArray(items) ? items : [] }) }; setLoading(false) }
+  async function download() { if (!doc) return; const allowed = await recordPdfDownload(); if (!allowed?.allowed) { setNotice('Your free PDF limit has been reached. Upgrade to continue.'); return }; generatePDF(doc, allowed.needs_watermark, 'https://swiftinvoice.app').save(`${doc.type}-${doc.doc_number}.pdf`) }
+  function send() { if (!doc || !recipient.trim()) return; const subject = `${doc.type[0].toUpperCase()}${doc.type.slice(1)} ${doc.doc_number}`; window.location.href = `mailto:${encodeURIComponent(recipient.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`; setShowSend(false); setNotice('Your email app is ready with this invoice message.') }
+  function share() { if (!doc) return; const url = window.location.href; if (navigator.share) navigator.share({ title: doc.doc_number, text: `Invoice ${doc.doc_number}`, url }); else navigator.clipboard.writeText(url).then(() => setNotice('Invoice link copied.')) }
+  if (loading) return <div className="flex h-96 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" /></div>
+  if (!doc) return <div className="p-12 text-center text-slate-600">Invoice not found.</div>
+  const total = calculateTotal(doc).total
+  return <div className="app-canvas"><div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-8"><header className="mb-5 flex items-center justify-between"><Link to="/documents" className="rounded-xl p-2 text-slate-500 hover:bg-white"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-xl font-extrabold text-[#0b1740]">{doc.doc_number}</h1><button className="rounded-xl p-2 text-slate-500 hover:bg-white"><MoreHorizontal className="h-5 w-5" /></button></header><div className="mb-5"><InvoicePreview doc={doc} totals={calculateTotal(doc)} /></div>{notice && <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{notice}</div>}<section className="rounded-3xl bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-4"><div><p className="text-sm text-slate-500">Due on {doc.due_date ? new Date(doc.due_date).toLocaleDateString() : 'receipt'}</p><p className="mt-1 text-2xl font-extrabold text-[#0b1740]">{doc.currency} {total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p><p className="mt-1 font-semibold text-slate-600">{doc.to_name || 'No client'}</p></div><span className="rounded-full bg-blue-50 px-3 py-2 text-sm font-bold capitalize text-brand-700">{doc.status}</span></div><button onClick={() => setShowSend(true)} className="btn-primary mt-5 w-full"><Send className="h-5 w-5" /> Send invoice</button><div className="mt-5 grid grid-cols-5 gap-2"><Action icon={<Download />} label="Download" onClick={download} /><Action icon={<Share2 />} label="Share" onClick={share} /><Action icon={<Pencil />} label="Edit" to={`/documents/${doc.id}/edit`} /><Action icon={<SlidersHorizontal />} label="Customize" to={`/documents/${doc.id}/edit`} /><Action icon={<MoreHorizontal />} label="More" onClick={() => setNotice('More invoice actions are available from the editor.')} /></div></section>{showSend && <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1740]/40 sm:items-center sm:p-4" onClick={() => setShowSend(false)}><div className="w-full max-w-lg rounded-t-3xl bg-[#f3f6fc] p-5 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}><div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-extrabold text-[#0b1740]">Send invoice</h2><button onClick={() => setShowSend(false)} className="rounded-full bg-white p-2 text-slate-500"><X className="h-5 w-5" /></button></div><label className="label-field">Recipient email<input type="email" required className="input-field" value={recipient || doc.to_email} onChange={(event) => setRecipient(event.target.value)} placeholder="client@example.com" /></label><label className="label-field mt-4">Message<textarea className="input-field min-h-28" value={message} onChange={(event) => setMessage(event.target.value)} /></label><button onClick={send} className="btn-primary mt-5 w-full"><Send className="h-4 w-4" /> Open email to send</button></div></div>}</div></div>
+}
+function Action({ icon, label, onClick, to }: { icon: React.ReactNode; label: string; onClick?: () => void; to?: string }) { const className = "flex flex-col items-center gap-2 text-center text-xs font-bold text-slate-600"; const content = <><span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-50 text-[#0b1740]">{icon}</span>{label}</>; return to ? <Link to={to} className={className}>{content}</Link> : <button onClick={onClick} className={className}>{content}</button> }

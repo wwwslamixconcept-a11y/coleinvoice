@@ -34,3 +34,4 @@ ColeInvoice is the rebranded version of the existing invoice, receipt and estima
 - Verify login, signup, password recovery, invoice creation, PDF export, manual payment submission and admin approval against the existing database.
 - Domain and trademark availability have not been confirmed. Search the relevant trademark registry and a domain registrar before making a permanent public commitment.
 - No live GitHub repository, Vercel project, Bolt project, domain or database was changed by preparing this source archive.
+ColeInvoice deployment test.

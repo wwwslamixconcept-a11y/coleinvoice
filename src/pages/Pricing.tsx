@@ -1,3 +1,4 @@
+import { brandName } from '../lib/brand'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
@@ -91,13 +92,13 @@ export default function Pricing() {
     'Saved customer profiles',
     'Automatic calculations',
     'Document preview, saving & editing',
-    'SwiftInvoice watermark on PDFs',
+    `${brandName} watermark on PDFs`,
   ]
 
   const premiumFeatures = [
     'Everything in Free, plus:',
     'Unlimited PDF downloads',
-    'No SwiftInvoice watermark',
+    `No ${brandName} watermark`,
     'Additional premium template colors',
   ]
 
@@ -112,7 +113,7 @@ export default function Pricing() {
   return (
     <div className="app-canvas px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="section-label text-brand-600">SwiftInvoice Pro</p>
+        <p className="section-label text-brand-600">{brandName} Pro</p>
         <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-[#0b1740] sm:text-5xl">Upgrade to <span className="text-brand-600">PRO</span><br />for unlimited access</h1>
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-500">Sign your way, create polished documents, and keep your business looking professional every time.</p>
         <div className="mx-auto mt-7 max-w-md rounded-3xl border border-brand-100 bg-white p-4 shadow-sm"><div className="invoice-hero-card"><span className="text-2xl font-extrabold text-emerald-500">INVOICE</span><div className="mt-4 h-2 rounded bg-emerald-100" /><div className="mt-3 grid grid-cols-3 gap-2">{[1, 2, 3].map((item) => <div key={item} className="h-10 rounded bg-slate-50" />)}</div></div><p className="mt-4 text-sm font-bold text-[#0b1740]">Sign your way — draw or upload</p></div>

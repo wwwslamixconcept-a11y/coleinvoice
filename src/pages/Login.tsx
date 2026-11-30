@@ -1,3 +1,4 @@
+import { brandName } from '../lib/brand'
 import BrandLogo from '../components/BrandLogo'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -34,7 +35,7 @@ export default function Login() {
           <div className="mb-6 text-center">
             <BrandLogo markOnly className="mx-auto mb-4 w-14" />
             <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-            <p className="mt-2 text-sm text-slate-600">Sign in to your SwiftInvoice account</p>
+            <p className="mt-2 text-sm text-slate-600">Sign in to your {brandName} account</p>
           </div>
 
           {error && (

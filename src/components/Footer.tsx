@@ -1,3 +1,4 @@
+import { brandName } from '../lib/brand'
 import { Link } from 'react-router-dom'
 import BrandLogo from './BrandLogo'
 import { useAuth } from '../lib/auth'
@@ -19,7 +20,7 @@ export default function Footer() {
           </div>
         </div>
         <p className="mt-6 text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} SwiftInvoice. All rights reserved.
+          © {new Date().getFullYear()} {brandName}. All rights reserved.
         </p>
       </div>
     </footer>

@@ -1,3 +1,4 @@
+import { brandName } from '../lib/brand'
 import BrandLogo from './BrandLogo'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Download, X } from 'lucide-react'
@@ -43,11 +44,11 @@ export default function InstallApp({ compact = false }: { compact?: boolean }) {
     finally { setBusy(false) }
   }
   return <>
-    <button type="button" onClick={install} disabled={busy} className={compact ? 'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50' : 'btn-secondary'} aria-label="Install SwiftInvoice app"><Download size={18}/><span>{busy ? 'Installing…' : 'Install app'}</span></button>
+    <button type="button" onClick={install} disabled={busy} className={compact ? 'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50' : 'btn-secondary'} aria-label={`Install ${brandName} app`}><Download size={18}/><span>{busy ? 'Installing…' : 'Install app'}</span></button>
     <dialog ref={dialog} onClose={() => setOpen(false)} className="sheet pwa-install-dialog" aria-labelledby={titleId}>
       <div className="sheet-inner bg-white">
-        <div className="flex items-start justify-between gap-4"><div><BrandLogo className="mb-4 w-[164px]"/><p className="section-label">SwiftInvoice app</p><h2 id={titleId} className="mt-2 text-2xl font-bold tracking-tight">Install SwiftInvoice</h2></div><button type="button" aria-label="Close installation instructions" className="icon-button" onClick={() => dialog.current?.close()}><X size={22}/></button></div>
-        <p className="mt-3 text-sm leading-6 text-slate-600">Open SwiftInvoice from your home screen or desktop, in its own app window.</p>
+        <div className="flex items-start justify-between gap-4"><div><BrandLogo className="mb-4 w-[164px]"/><p className="section-label">{brandName} app</p><h2 id={titleId} className="mt-2 text-2xl font-bold tracking-tight">Install {brandName}</h2></div><button type="button" aria-label="Close installation instructions" className="icon-button" onClick={() => dialog.current?.close()}><X size={22}/></button></div>
+        <p className="mt-3 text-sm leading-6 text-slate-600">Open {brandName} from your home screen or desktop, in its own app window.</p>
         <ol className="mt-5 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-700">
           {ios ? <><li>Open this website in Safari.</li><li>Tap the Share button, then choose <strong>Add to Home Screen</strong>.</li><li>Turn on Open as Web App if offered, then tap Add.</li></> : android ? <><li>Open this website in Chrome.</li><li>Tap the three-dot menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Confirm the installation.</li></> : <><li>Open this website in Chrome or Edge.</li><li>Look for the install icon in the address bar or the Install app option in the browser menu.</li><li>On supported versions of Safari for Mac, choose File → Add to Dock.</li></>}
         </ol>

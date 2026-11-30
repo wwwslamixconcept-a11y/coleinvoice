@@ -1,7 +1,8 @@
+import BrandLogo from '../components/BrandLogo'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { Eye, EyeOff, FileText, AlertCircle, CheckCircle } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react'
 
 export default function Login() {
   const { signIn } = useAuth()
@@ -31,11 +32,9 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="card p-8">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600">
-              <FileText className="h-6 w-6 text-white" />
-            </div>
+            <BrandLogo markOnly className="mx-auto mb-4 w-14" />
             <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-            <p className="mt-2 text-sm text-slate-600">Sign in to your Swift Invoice account</p>
+            <p className="mt-2 text-sm text-slate-600">Sign in to your SwiftInvoice account</p>
           </div>
 
           {error && (

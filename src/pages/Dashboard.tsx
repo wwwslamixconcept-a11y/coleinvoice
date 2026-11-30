@@ -55,7 +55,7 @@ export default function Dashboard() {
 
       {/* Subscription banner */}
       {subscription && !subscription.is_premium && (
-        <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 p-6 sm:flex-row sm:items-center">
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-xl bg-brand-600 p-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <Crown className="h-8 w-8 text-brand-100" />
             <div>
@@ -106,9 +106,9 @@ export default function Dashboard() {
 
       {/* Stats */}
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <StatCard icon={FileText} label="Recent Invoices" value={stats.invoices} color="text-brand-600" />
-        <StatCard icon={Receipt} label="Recent Receipts" value={stats.receipts} color="text-green-600" />
-        <StatCard icon={Calculator} label="Recent Estimates" value={stats.estimates} color="text-amber-600" />
+        <StatCard icon={FileText} label="Invoices" value={stats.invoices} color="text-brand-600" />
+        <StatCard icon={Receipt} label="Receipts" value={stats.receipts} color="text-green-600" />
+        <StatCard icon={Calculator} label="Estimates" value={stats.estimates} color="text-amber-600" />
       </div>
 
       {/* Recent documents */}
@@ -132,7 +132,7 @@ export default function Dashboard() {
               return (
                 <Link
                   key={doc.id}
-                  to={`/documents/${doc.id}/edit`}
+                  to={`/documents/${doc.id}`}
                   className="flex items-center gap-4 p-4 transition-colors hover:bg-slate-50"
                 >
                   <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${

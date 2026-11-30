@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
@@ -28,6 +29,7 @@ export default function ResetPassword() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="card p-8">
+          <BrandLogo markOnly className="mx-auto mb-5 w-14" />
           <h1 className="text-2xl font-bold text-slate-900">Reset Password</h1>
           <p className="mt-2 text-sm text-slate-600">
             Enter your email and we'll send you a password reset link.

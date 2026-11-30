@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import BrandLogo from './BrandLogo'
 import { useAuth } from '../lib/auth'
 
 export default function Footer() {
@@ -8,12 +8,7 @@ export default function Footer() {
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600">
-              <FileText className="h-4 w-4 text-white" />
-            </div>
-            <span className="font-bold text-slate-900">Swift Invoice</span>
-          </div>
+          <Link to="/" className="shrink-0"><BrandLogo className="w-[148px]" /></Link>
           <p className="text-sm text-slate-500">
             Invoice, Receipt and Estimate Maker
           </p>
@@ -24,7 +19,7 @@ export default function Footer() {
           </div>
         </div>
         <p className="mt-6 text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} Swift Invoice. All rights reserved.
+          © {new Date().getFullYear()} SwiftInvoice. All rights reserved.
         </p>
       </div>
     </footer>

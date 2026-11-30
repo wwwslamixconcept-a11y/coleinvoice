@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
@@ -7,7 +7,9 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ResetPassword from './pages/ResetPassword'
+import UpdatePassword from './pages/UpdatePassword'
 import Dashboard from './pages/Dashboard'
+import Clients from './pages/Clients'
 import DocumentEditor from './pages/DocumentEditor'
 import DocumentView from './pages/DocumentView'
 import MyDocuments from './pages/MyDocuments'
@@ -17,16 +19,21 @@ import BusinessSettings from './pages/BusinessSettings'
 import AdminDashboard from './pages/AdminDashboard'
 
 export default function App() {
+  const { pathname } = useLocation()
+  const focused = /^\/documents\/(new\/[^/]+|[^/]+(?:\/edit)?)$/.test(pathname)
+  const publicPage = ['/','/login','/register','/reset-password','/pricing'].includes(pathname)
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
+    <div className={`flex min-h-screen flex-col ${focused ? 'focus-screen' : ''}`}>
+      {!focused && <Navbar />}
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/update-password" element={<UpdatePassword />} />
           <Route path="/pricing" element={<Pricing />} />
+          <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
           <Route
             path="/dashboard"
             element={
@@ -91,9 +98,10 @@ export default function App() {
               </AdminRoute>
             }
           />
+          <Route path="*" element={<div className="mx-auto max-w-md p-12 text-center"><h1 className="text-2xl font-bold">Page not found</h1><Link to="/" className="btn-primary mt-5">Return home</Link></div>} />
         </Routes>
       </main>
-      <Footer />
+      {publicPage && <Footer />}
     </div>
   )
 }

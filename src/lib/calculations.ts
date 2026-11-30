@@ -1,21 +1,24 @@
 import type { DocumentData, LineItem } from './types'
 
+export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const nonnegative = (n: number) => Number.isFinite(n) ? Math.max(0,n) : 0
+
 export function calculateSubtotal(items: LineItem[]): number {
-  return items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+  return round(items.reduce((sum, item) => sum + round(nonnegative(item.quantity) * nonnegative(item.unitPrice)), 0))
 }
 
 export function calculateDiscount(subtotal: number, discountType: 'percentage' | 'fixed', discountValue: number): number {
   if (discountType === 'percentage') {
-    return subtotal * (discountValue / 100)
+    return round(subtotal * (Math.min(100, nonnegative(discountValue)) / 100))
   }
-  return Math.min(discountValue, subtotal)
+  return round(Math.min(nonnegative(discountValue), subtotal))
 }
 
 export function calculateTax(subtotal: number, discount: number, taxRate: number): number {
-  return (subtotal - discount) * (taxRate / 100)
+  return round(Math.max(0, subtotal - discount) * (Math.min(100, nonnegative(taxRate)) / 100))
 }
 
-export function calculateTotal(doc: Pick<DocumentData, 'items' | 'discount_type' | 'discount_value' | 'tax_rate'>): {
+export function calculateTotal(doc: Pick<DocumentData, 'items' | 'discount_type' | 'discount_value' | 'tax_rate' | 'shipping'>): {
   subtotal: number
   discount: number
   tax: number
@@ -24,7 +27,7 @@ export function calculateTotal(doc: Pick<DocumentData, 'items' | 'discount_type'
   const subtotal = calculateSubtotal(doc.items)
   const discount = calculateDiscount(subtotal, doc.discount_type, doc.discount_value)
   const tax = calculateTax(subtotal, discount, doc.tax_rate)
-  const total = subtotal - discount + tax
+  const total = round(subtotal - discount + tax + nonnegative(doc.shipping ?? 0))
   return { subtotal, discount, tax, total }
 }
 
@@ -48,7 +51,7 @@ export function generateDocNumber(type: string): string {
   const prefix = type === 'invoice' ? 'INV' : type === 'receipt' ? 'RCP' : 'EST'
   const date = new Date()
   const year = date.getFullYear()
-  const random = Math.floor(1000 + Math.random() * 9000)
+  const random = crypto.randomUUID().slice(0, 8).toUpperCase()
   return `${prefix}-${year}-${random}`
 }
 
@@ -57,7 +60,7 @@ export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate'): O
     type,
     doc_number: generateDocNumber(type),
     issue_date: new Date().toISOString().split('T')[0],
-    due_date: type === 'invoice' ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : null,
+    due_date: null,
     currency: 'NGN',
     from_name: '',
     from_email: '',
@@ -68,7 +71,11 @@ export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate'): O
     to_email: '',
     to_phone: '',
     to_address: '',
-    items: [{ id: crypto.randomUUID(), description: '', quantity: 1, unitPrice: 0 }],
+    items: [],
+    template_id: 'classic',
+    shipping: 0,
+    payment_method: '',
+    paid_stamp: true,
     discount_type: 'percentage',
     discount_value: 0,
     tax_rate: 0,

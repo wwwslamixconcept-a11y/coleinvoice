@@ -1,0 +1,5 @@
+const ts=require('typescript'),fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const output=ts.transpileModule(fs.readFileSync('src/lib/calculations.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const ctx={exports:{},crypto:require('node:crypto').webcrypto};vm.runInNewContext(output,ctx);const c=ctx.exports;
+let tests=0;function test(x,y){assert.equal(x,y);tests++}const doc={items:[{quantity:3,unitPrice:0.1}],discount_type:'percentage',discount_value:0,tax_rate:0,shipping:0};
+test(c.calculateTotal(doc).total,0.3);test(c.calculateTotal({...doc,discount_value:120}).total,0);test(c.calculateTotal({...doc,discount_value:-20}).total,0.3);test(c.calculateTotal({...doc,shipping:10}).total,10.3);test(c.calculateTotal({...doc,tax_rate:10}).total,0.33);test(c.calculateTotal({...doc,items:[{quantity:2,unitPrice:-10}]}).total,0);test(c.calculateTotal({...doc,discount_type:'fixed',discount_value:10}).total,0);test(c.formatCurrency(1000,'NGN'),'₦1,000.00');console.log(`${tests} calculation assertions passed`);

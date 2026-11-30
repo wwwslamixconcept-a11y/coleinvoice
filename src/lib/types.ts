@@ -32,6 +32,10 @@ export interface DocumentData {
   discount_type: 'percentage' | 'fixed'
   discount_value: number
   tax_rate: number
+  template_id?: string
+  shipping?: number
+  payment_method?: string
+  paid_stamp?: boolean
   notes: string
   status: string
   created_at: string

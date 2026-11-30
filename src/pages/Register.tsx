@@ -1,7 +1,8 @@
+import BrandLogo from '../components/BrandLogo'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { Eye, EyeOff, FileText, AlertCircle, Check } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, Check } from 'lucide-react'
 
 export default function Register() {
   const { signUp } = useAuth()
@@ -30,12 +31,12 @@ export default function Register() {
     }
 
     setLoading(true)
-    const { error } = await signUp(email, password, fullName)
+    const { error, needsConfirmation } = await signUp(email, password, fullName)
     if (error) {
       setError(error)
       setLoading(false)
     } else {
-      navigate('/dashboard')
+      if (needsConfirmation) { setError('Account created. Check your email to confirm your account, then sign in.'); setLoading(false) } else navigate('/dashboard')
     }
   }
 
@@ -44,9 +45,7 @@ export default function Register() {
       <div className="w-full max-w-md">
         <div className="card p-8">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600">
-              <FileText className="h-6 w-6 text-white" />
-            </div>
+            <BrandLogo markOnly className="mx-auto mb-4 w-14" />
             <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
             <p className="mt-2 text-sm text-slate-600">Start creating professional documents for free</p>
           </div>

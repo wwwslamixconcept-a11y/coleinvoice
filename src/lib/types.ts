@@ -4,6 +4,8 @@ export type SubscriptionStatus = 'free' | 'active' | 'pending' | 'expired' | 'su
 
 export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 
+export type PaidPlanType = 'monthly' | 'lifetime'
+
 export interface LineItem {
   id: string
   description: string
@@ -56,6 +58,7 @@ export interface Subscription {
   id: string
   user_id: string
   status: SubscriptionStatus
+  plan_type: PaidPlanType
   activated_at: string | null
   expires_at: string | null
   created_at: string
@@ -65,6 +68,7 @@ export interface PaymentRequest {
   id: string
   user_id: string
   amount: number
+  plan_type: PaidPlanType
   payment_reference: string
   receipt_url: string
   status: PaymentStatus

@@ -4,52 +4,510 @@ import { jsPDF } from 'jspdf'
 import type { DocumentData } from './types'
 import { calculateTotal } from './calculations'
 
+type RGB = [number, number, number]
+const PAGE_W = 210
+const PAGE_H = 297
+const MARGIN = 15
+const CONTENT_W = PAGE_W - MARGIN * 2
+const RIGHT = PAGE_W - MARGIN
+
+function rgb(hex: string): RGB {
+  const value = hex.replace('#', '')
+  return [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16)) as RGB
+}
+
+function formatDate(date: string): string {
+  if (!date) return ''
+  const parsed = new Date(`${date}T00:00:00`)
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function documentTitle(doc: DocumentData): string {
+  return doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE'
+}
+
 export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): jsPDF {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-  const pageWidth = 210
-  const pageHeight = 297
-  const margin = 15
-  const contentWidth = pageWidth - margin * 2
-  const right = pageWidth - margin
-  const hex = templateFor(doc.template_id).color.slice(1)
-  const [r,g,b] = [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))
-  const money = (amount: number) => `${doc.currency} ${amount.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`
-  let y = margin
-  const titleMap = { invoice: 'INVOICE', receipt: 'RECEIPT', estimate: 'ESTIMATE' }
+  const template = templateFor(doc.template_id)
+  const layout = template.layout
+  const accent = rgb(template.color)
+  const navy: RGB = [23,  52, 73]
+  const ink: RGB = [25, 35, 52]
+  const muted: RGB = [100, 116, 139]
+  const pale: RGB = [243, 246, 250]
+  const money = (amount: number) => `${doc.currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const { subtotal, discount, tax, total } = calculateTotal(doc)
+  let y = MARGIN
 
-  if (doc.logo_url) { try { pdf.addImage(doc.logo_url, 'PNG', margin, y, 30, 30, undefined, 'FAST') } catch { /* Invalid image data is ignored. */ } }
-  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(24); pdf.setTextColor(r, g, b); pdf.text(titleMap[doc.type], right, y + 8, { align: 'right' })
-  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(100, 116, 139); pdf.text(`#${doc.doc_number}`, right, y + 14, { align: 'right' }); pdf.text(`Date: ${formatDate(doc.issue_date)}`, right, y + 19, { align: 'right' }); if (doc.due_date) pdf.text(`Due: ${formatDate(doc.due_date)}`, right, y + 24, { align: 'right' })
-  y += 40
+  const setFill = (color: RGB) => pdf.setFillColor(color[0], color[1], color[2])
+  const setText = (color: RGB) => pdf.setTextColor(color[0], color[1], color[2])
+  const setDraw = (color: RGB) => pdf.setDrawColor(color[0], color[1], color[2])
 
-  const columnWidth = (contentWidth - 12) / 2
-  const billToX = margin + columnWidth + 12
-  pdf.setFontSize(9); pdf.setFont('helvetica', 'bold'); pdf.setTextColor(15, 23, 42); pdf.text('FROM:', margin, y)
-  drawContact(pdf, [doc.from_name, doc.from_email, doc.from_phone, doc.from_address], margin, y + 5, columnWidth)
-  const billToLabel = doc.type === 'receipt' ? 'RECEIVED FROM:' : doc.type === 'estimate' ? 'ESTIMATE FOR:' : 'BILL TO:'
-  pdf.setFont('helvetica', 'bold'); pdf.setTextColor(15, 23, 42); pdf.text(billToLabel, billToX, y); drawContact(pdf, [doc.to_name, doc.to_email, doc.to_phone, doc.to_address], billToX, y + 5, columnWidth)
-  y = Math.max(drawContactHeight(pdf, [doc.from_name, doc.from_email, doc.from_phone, doc.from_address], columnWidth), drawContactHeight(pdf, [doc.to_name, doc.to_email, doc.to_phone, doc.to_address], columnWidth)) + y + 12
+  function drawBusiness(x: number, top: number, width: number, inverse = false): number {
+    const textColor: RGB = inverse ? [255, 255, 255] : ink
+    const detailColor: RGB = inverse ? [225, 233, 241] : muted
+    let textX = x
+    if (doc.logo_url) {
+      try {
+        pdf.addImage(doc.logo_url, 'PNG', x, top, 22, 18, undefined, 'FAST')
+        textX = x + 27
+      } catch {
+        // Ignore unsupported or malformed logo data and keep the text identity.
+      }
+    } else {
+      setFill(inverse ? [255, 255, 255] : accent)
+      pdf.roundedRect(x, top, 17, 17, 2, 2, 'F')
+      setText(inverse ? accent : [255, 255, 255])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(8)
+      pdf.text((doc.from_name || 'CI').slice(0, 2).toUpperCase(), x + 8.5, top + 10.5, { align: 'center' })
+      textX = x + 22
+    }
 
-  pdf.setFillColor(r, g, b); pdf.rect(margin, y, contentWidth, 8, 'F'); pdf.setFontSize(9); pdf.setFont('helvetica', 'bold'); pdf.setTextColor(255, 255, 255)
-  const qtyX = margin + contentWidth - 65; const priceX = margin + contentWidth - 35; pdf.text('DESCRIPTION', margin + 3, y + 5.5); pdf.text('QTY', qtyX, y + 5.5, { align: 'right' }); pdf.text('PRICE', priceX, y + 5.5, { align: 'right' }); pdf.text('AMOUNT', right - 3, y + 5.5, { align: 'right' }); y += 8
-  pdf.setFont('helvetica', 'normal'); pdf.setTextColor(15, 23, 42)
-  const descriptionWidth = contentWidth - 75
-  doc.items.forEach((item) => { if (y > pageHeight - 60) { pdf.addPage(); y = margin } const lines = pdf.splitTextToSize(item.description || '-', descriptionWidth); pdf.text(lines, margin + 3, y + 5); pdf.text(String(item.quantity), qtyX, y + 5, { align: 'right' }); pdf.text(money(item.unitPrice), priceX, y + 5, { align: 'right' }); pdf.text(money(item.quantity * item.unitPrice), right - 3, y + 5, { align: 'right' }); y += Math.max(7, lines.length * 5); pdf.setDrawColor(226, 232, 240); pdf.line(margin, y, right, y); y += 2 })
-  y += 5
-  if (y > pageHeight - 80) { pdf.addPage(); y = margin }
-  const totalsX = right - 70; pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('Subtotal:', totalsX, y); pdf.text(money(subtotal), right - 3, y, { align: 'right' }); y += 6
-  if (discount > 0) { pdf.text(doc.discount_type === 'percentage' ? `Discount (${doc.discount_value}%):` : 'Discount:', totalsX, y); pdf.text(`-${money(discount)}`, right - 3, y, { align: 'right' }); y += 6 }
-  if (doc.tax_rate > 0) { pdf.text(`Tax (${doc.tax_rate}%):`, totalsX, y); pdf.text(money(tax), right - 3, y, { align: 'right' }); y += 6 }
-  if (doc.shipping) { pdf.text('Shipping:', totalsX, y); pdf.text(money(doc.shipping), right - 3, y, {align:'right'}); y += 6 }
-  pdf.setDrawColor(r, g, b); pdf.setLineWidth(0.5); pdf.line(totalsX, y, right, y); y += 6; pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(r, g, b); const totalLabel = doc.type === 'receipt' ? 'TOTAL PAID:' : doc.type === 'estimate' ? 'ESTIMATED TOTAL:' : 'TOTAL:'; pdf.text(totalLabel, totalsX, y); pdf.text(money(total), right - 3, y, { align: 'right' }); y += 15
-  if (doc.type === 'invoice' && doc.status === 'paid') { pdf.setFontSize(10); pdf.text('BALANCE DUE: ' + money(0), right, y, {align:'right'}); y += 8; if (doc.paid_stamp !== false) { pdf.setTextColor(22,125,87); pdf.text('PAID', margin, y); y += 8 } }
-  if (doc.payment_method) { if(y>pageHeight-50){pdf.addPage();y=margin} pdf.setFontSize(9); pdf.text('Payment: '+doc.payment_method.slice(0,300),margin,y,{maxWidth:contentWidth}); y+=25 }
-  if (doc.notes) { if(y>pageHeight-55){pdf.addPage();y=margin} pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(15, 23, 42); pdf.text('Notes:', margin, y); pdf.setFont('helvetica', 'normal'); pdf.setTextColor(71, 85, 105); pdf.text(pdf.splitTextToSize(doc.notes, contentWidth), margin, y + 5) }
-  if (needsWatermark) { pdf.setTextColor(r, g, b); pdf.setFontSize(10); pdf.setFont('helvetica', 'bold'); pdf.text('Created with', pageWidth / 2 - 20, pageHeight - 17, { align: 'right' }); pdf.addImage(brandLogoPng, 'PNG', pageWidth / 2 - 18, pageHeight - 23, 39, 9.77, undefined, 'FAST'); pdf.setFontSize(8); pdf.setFont('helvetica', 'normal'); pdf.textWithLink(websiteUrl, pageWidth / 2, pageHeight - 10, { url: websiteUrl, align: 'center' }) }
+    setText(textColor)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(10)
+    pdf.text(doc.from_name || 'Your business', textX, top + 5, { maxWidth: Math.max(20, width - (textX - x)) })
+
+    setText(detailColor)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7.2)
+    let detailY = top + 10
+    ;[doc.from_address, doc.from_email, doc.from_phone].filter(Boolean).forEach((line) => {
+      const lines = pdf.splitTextToSize(line as string, Math.max(20, width - (textX - x)))
+      pdf.text(lines, textX, detailY)
+      detailY += Math.max(3.8, lines.length * 3.5)
+    })
+    return Math.max(top + 18, detailY)
+  }
+
+  function drawMeta(x: number, top: number, inverse = false, width = 55): number {
+    const color: RGB = inverse ? [240, 245, 250] : muted
+    setText(color)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7.5)
+    const rows = [
+      ['NUMBER', doc.doc_number],
+      ['DATE', formatDate(doc.issue_date)],
+      ['DUE DATE', doc.due_date ? formatDate(doc.due_date) : 'On receipt'],
+    ]
+    let currentY = top + 4
+    rows.forEach(([label, value]) => {
+      pdf.setFont('helvetica', 'bold')
+      pdf.text(label, x, currentY)
+      pdf.setFont('helvetica', 'normal')
+      pdf.text(String(value || '—'), x + width, currentY, { align: 'right', maxWidth: width })
+      currentY += 5.5
+    })
+    return currentY
+  }
+
+  function drawHeader(): number {
+    const title = documentTitle(doc)
+    switch (layout) {
+      case 'ocean': {
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(25)
+        pdf.text(title, MARGIN, 27)
+        setText(muted)
+        pdf.setFontSize(8)
+        pdf.text(`#${doc.doc_number}`, MARGIN, 34)
+        const businessBottom = drawBusiness(112, 15, 83)
+        setFill(accent)
+        pdf.rect(MARGIN, 44, CONTENT_W, 3, 'F')
+        return Math.max(58, businessBottom + 9)
+      }
+      case 'modern': {
+        setFill([245, 249, 247])
+        pdf.roundedRect(MARGIN, 13, CONTENT_W, 42, 3, 3, 'F')
+        setFill(accent)
+        pdf.rect(MARGIN, 13, 4, 42, 'F')
+        const businessBottom = drawBusiness(MARGIN + 9, 19, 92)
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(22)
+        pdf.text(title, RIGHT, 29, { align: 'right' })
+        drawMeta(RIGHT - 55, 33, false, 55)
+        return Math.max(64, businessBottom + 8)
+      }
+      case 'aurora': {
+        setFill(accent)
+        pdf.rect(0, 0, 6, PAGE_H, 'F')
+        setDraw(accent)
+        pdf.setLineWidth(4)
+        pdf.line(145, 0, 195, 34)
+        const businessBottom = drawBusiness(MARGIN + 3, 17, 95)
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(24)
+        pdf.text(title, RIGHT, 26, { align: 'right' })
+        drawMeta(RIGHT - 58, 32, false, 58)
+        setFill(accent)
+        pdf.roundedRect(MARGIN + 3, 48, CONTENT_W - 3, 2, 1, 1, 'F')
+        return Math.max(65, businessBottom + 12)
+      }
+      case 'prism': {
+        setFill(accent)
+        pdf.rect(0, 0, PAGE_W, 63, 'F')
+        setDraw([255, 255, 255])
+        pdf.setLineWidth(13)
+        pdf.line(132, -8, 194, 65)
+        pdf.setDrawColor(255, 255, 255)
+        pdf.setLineWidth(1)
+        pdf.line(151, 0, 205, 61)
+        setText([255, 255, 255])
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(25)
+        pdf.text(title, MARGIN, 23)
+        pdf.setFont('helvetica', 'normal')
+        pdf.setFontSize(8)
+        pdf.text(`#${doc.doc_number}`, MARGIN, 30)
+        drawBusiness(MARGIN, 37, 105, true)
+        drawMeta(RIGHT - 57, 17, true, 57)
+        return 74
+      }
+      case 'midnight': {
+        setFill(navy)
+        pdf.rect(0, 0, PAGE_W, 70, 'F')
+        setFill(accent)
+        pdf.rect(0, 67, PAGE_W, 3, 'F')
+        setDraw([72, 102, 124])
+        pdf.setLineWidth(20)
+        pdf.line(147, -7, 210, 68)
+        setText([220, 230, 239])
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(7)
+        pdf.text('COLEINVOICE  /  PROFESSIONAL', MARGIN, 15)
+        setText([255, 255, 255])
+        pdf.setFontSize(25)
+        pdf.text(title, MARGIN, 29)
+        drawBusiness(MARGIN, 37, 105, true)
+        drawMeta(RIGHT - 57, 18, true, 57)
+        return 81
+      }
+      case 'blueprint': {
+        setDraw([230, 235, 244])
+        pdf.setLineWidth(0.25)
+        for (let gx = 10; gx < PAGE_W; gx += 12) pdf.line(gx, 0, gx, 59)
+        for (let gy = 5; gy < 60; gy += 12) pdf.line(0, gy, PAGE_W, gy)
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(7)
+        pdf.text(`DOCUMENT / ${doc.type.toUpperCase()}`, MARGIN, 16)
+        setText(ink)
+        pdf.setFontSize(24)
+        pdf.text(title, MARGIN, 29)
+        setText(muted)
+        pdf.setFont('helvetica', 'normal')
+        pdf.setFontSize(8)
+        pdf.text(`Reference ${doc.doc_number}`, MARGIN, 36)
+        const businessBottom = drawBusiness(112, 15, 83)
+        setDraw(accent)
+        pdf.setLineWidth(1.2)
+        pdf.line(MARGIN, 48, RIGHT, 48)
+        return Math.max(63, businessBottom + 8)
+      }
+      case 'corporate': {
+        setFill(accent)
+        pdf.rect(MARGIN, 12, CONTENT_W, 2.5, 'F')
+        const businessBottom = drawBusiness(MARGIN, 20, 102)
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(24)
+        pdf.text(title, RIGHT, 29, { align: 'right' })
+        setText(muted)
+        pdf.setFontSize(8)
+        pdf.text(`#${doc.doc_number}`, RIGHT, 36, { align: 'right' })
+        drawMeta(RIGHT - 57, 40, false, 57)
+        return Math.max(69, businessBottom + 10)
+      }
+      default: {
+        const businessBottom = drawBusiness(MARGIN, 16, 95)
+        setText(accent)
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(24)
+        pdf.text(title, RIGHT, 25, { align: 'right' })
+        drawMeta(RIGHT - 58, 31, false, 58)
+        return Math.max(61, businessBottom + 10)
+      }
+    }
+  }
+
+  function drawInfoBlocks(top: number): number {
+    const leftX = MARGIN
+    const rightX = MARGIN + 96
+    const colW = 84
+    const soft = ['modern', 'midnight', 'corporate'].includes(layout)
+    const blockHeight = 31
+    if (soft) {
+      setFill(layout === 'midnight' ? [242, 245, 248] : pale)
+      pdf.roundedRect(leftX, top, colW, blockHeight, 2, 2, 'F')
+      pdf.roundedRect(rightX, top, colW, blockHeight, 2, 2, 'F')
+    } else {
+      setDraw([222, 228, 237])
+      pdf.setLineWidth(0.25)
+      pdf.line(leftX, top, RIGHT, top)
+      pdf.line(leftX, top + blockHeight, RIGHT, top + blockHeight)
+    }
+
+    const billLabel = doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
+    setText(accent)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7)
+    pdf.text(billLabel, leftX + 3, top + 7)
+    pdf.text('DOCUMENT DETAILS', rightX + 3, top + 7)
+
+    setText(ink)
+    pdf.setFontSize(9)
+    pdf.text(doc.to_name || 'Client name', leftX + 3, top + 14, { maxWidth: colW - 6 })
+    setText(muted)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7)
+    const clientLines = [doc.to_email, doc.to_phone, doc.to_address].filter(Boolean)
+    let clientY = top + 19
+    clientLines.forEach((line) => {
+      const lines = pdf.splitTextToSize(line as string, colW - 6)
+      pdf.text(lines.slice(0, 2), leftX + 3, clientY)
+      clientY += Math.max(3.6, Math.min(2, lines.length) * 3.4)
+    })
+
+    const metaRows = [
+      ['Number', doc.doc_number],
+      ['Date', formatDate(doc.issue_date)],
+      ['Due', doc.due_date ? formatDate(doc.due_date) : 'On receipt'],
+    ]
+    let metaY = top + 14
+    metaRows.forEach(([label, value]) => {
+      setText(muted)
+      pdf.text(label, rightX + 3, metaY)
+      setText(ink)
+      pdf.setFont('helvetica', 'bold')
+      pdf.text(String(value || '—'), RIGHT - 3, metaY, { align: 'right', maxWidth: colW - 10 })
+      pdf.setFont('helvetica', 'normal')
+      metaY += 5
+    })
+    return top + blockHeight + 8
+  }
+
+  const tableX = MARGIN
+  const tableW = CONTENT_W
+  const descW = 84
+  const qtyW = 18
+  const priceW = 35
+  const amountW = tableW - descW - qtyW - priceW
+  const qtyRight = tableX + descW + qtyW - 3
+  const priceRight = tableX + descW + qtyW + priceW - 3
+  const amountRight = tableX + tableW - 3
+
+  function drawTableHeader(top: number): number {
+    const darkHeader = layout === 'prism' || layout === 'midnight'
+    const minimalHeader = layout === 'blueprint'
+    const fill: RGB = darkHeader ? [17, 24, 39] : minimalHeader ? [238, 242, 248] : accent
+    setFill(fill)
+    pdf.rect(tableX, top, tableW, 9, 'F')
+    setText(minimalHeader ? ink : [255, 255, 255])
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7.2)
+    pdf.text('DESCRIPTION', tableX + 3, top + 5.8)
+    pdf.text('QTY', qtyRight, top + 5.8, { align: 'right' })
+    pdf.text('UNIT PRICE', priceRight, top + 5.8, { align: 'right' })
+    pdf.text('AMOUNT', amountRight, top + 5.8, { align: 'right' })
+    return top + 9
+  }
+
+  function continuationPage(): number {
+    pdf.addPage()
+    setText(accent)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8)
+    pdf.text(`${documentTitle(doc)}  /  CONTINUED`, MARGIN, 14)
+    setDraw([220, 226, 235])
+    pdf.line(MARGIN, 18, RIGHT, 18)
+    return drawTableHeader(24)
+  }
+
+  function drawItems(top: number): number {
+    let currentY = drawTableHeader(top)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7.6)
+    doc.items.forEach((item, index) => {
+      const descriptionLines = pdf.splitTextToSize(item.description || '—', descW - 7)
+      const rowHeight = Math.max(9, descriptionLines.length * 4.2 + 3)
+      if (currentY + rowHeight > PAGE_H - 43) {
+        currentY = continuationPage()
+        pdf.setFont('helvetica', 'normal')
+        pdf.setFontSize(7.6)
+      }
+      if (['modern', 'ocean', 'aurora', 'corporate'].includes(layout) && index % 2 === 0) {
+        setFill([247, 249, 252])
+        pdf.rect(tableX, currentY, tableW, rowHeight, 'F')
+      }
+      setText(ink)
+      pdf.text(descriptionLines, tableX + 3, currentY + 5)
+      pdf.text(String(item.quantity), qtyRight, currentY + 5, { align: 'right' })
+      pdf.text(money(item.unitPrice), priceRight, currentY + 5, { align: 'right' })
+      pdf.setFont('helvetica', 'bold')
+      pdf.text(money(item.quantity * item.unitPrice), amountRight, currentY + 5, { align: 'right' })
+      pdf.setFont('helvetica', 'normal')
+      setDraw([225, 230, 237])
+      pdf.setLineWidth(0.2)
+      pdf.line(tableX, currentY + rowHeight, RIGHT, currentY + rowHeight)
+      currentY += rowHeight
+    })
+    return currentY + 7
+  }
+
+  function drawTotals(top: number): number {
+    const rows: [string, number][] = [['Subtotal', subtotal]]
+    if (discount > 0) rows.push([doc.discount_type === 'percentage' ? `Discount (${doc.discount_value}%)` : 'Discount', -discount])
+    if (tax > 0) rows.push([`Tax (${doc.tax_rate}%)`, tax])
+    if ((doc.shipping ?? 0) > 0) rows.push(['Shipping', doc.shipping ?? 0])
+    if (doc.status === 'paid') rows.push(['Paid', total])
+    const panelHeight = (rows.length + 1) * 6 + 8
+    if (top + panelHeight > PAGE_H - 35) {
+      pdf.addPage()
+      top = MARGIN
+    }
+    const panelX = RIGHT - 78
+    const panelW = 78
+    if (layout === 'midnight' || layout === 'prism') {
+      setFill(layout === 'midnight' ? navy : [245, 246, 248])
+      pdf.roundedRect(panelX, top, panelW, panelHeight, 2, 2, 'F')
+    } else if (layout === 'blueprint') {
+      setDraw(accent)
+      pdf.roundedRect(panelX, top, panelW, panelHeight, 2, 2, 'S')
+    } else if (layout === 'aurora') {
+      setDraw(accent)
+      pdf.setLineWidth(1)
+      pdf.line(panelX, top, panelX, top + panelHeight)
+    }
+    let currentY = top + 7
+    rows.forEach(([label, value]) => {
+      setText(muted)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(7.2)
+      pdf.text(label, panelX + 4, currentY)
+      setText(ink)
+      pdf.text(money(value), panelX + panelW - 4, currentY, { align: 'right' })
+      currentY += 6
+    })
+    const balance = doc.type === 'invoice' && doc.status === 'paid' ? 0 : total
+    const totalFill: RGB = layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
+    setFill(totalFill)
+    pdf.roundedRect(panelX + 2, currentY - 1, panelW - 4, 9, 1.5, 1.5, 'F')
+    setText([255, 255, 255])
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7.2)
+    const totalLabel = doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : doc.type === 'receipt' ? 'TOTAL PAID' : 'BALANCE DUE'
+    pdf.text(totalLabel, panelX + 5, currentY + 4.8)
+    pdf.text(money(balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
+    return currentY + 13
+  }
+
+  function drawSignature(top: number): number {
+    if (!['aurora', 'midnight', 'corporate'].includes(layout)) return top
+    const panelHeight = 23
+    if (top + panelHeight > PAGE_H - 27) {
+      pdf.addPage()
+      top = MARGIN
+    }
+    if (layout === 'aurora') {
+      setFill([250, 247, 239])
+      pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'F')
+      setDraw([220, 205, 169])
+      pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'S')
+    } else if (layout === 'midnight') {
+      setFill([246, 248, 251])
+      pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'F')
+      setDraw([226, 232, 240])
+      pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'S')
+    } else {
+      setDraw(accent)
+      pdf.setLineWidth(0.8)
+      pdf.line(MARGIN, top, RIGHT, top)
+    }
+    setDraw([148, 163, 184])
+    pdf.setLineWidth(0.35)
+    pdf.line(MARGIN + 4, top + 13, MARGIN + 62, top + 13)
+    setText(accent)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(6.5)
+    pdf.text('AUTHORIZED SIGNATURE', MARGIN + 4, top + 18)
+    setText(muted)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7)
+    pdf.text('Thank you for your business.', RIGHT - 4, top + 18, { align: 'right' })
+    return top + panelHeight + 2
+  }
+
+  function drawFooter(top: number): number {
+    const hasPayment = Boolean(doc.payment_method)
+    const hasNotes = Boolean(doc.notes)
+    if (!hasPayment && !hasNotes) return top
+    const leftWidth = 85
+    const rightWidth = 85
+    const leftLines = hasPayment ? pdf.splitTextToSize(doc.payment_method || '', leftWidth) : []
+    const rightLines = hasNotes ? pdf.splitTextToSize(doc.notes || '', rightWidth) : []
+    const maxLines = Math.max(leftLines.length, rightLines.length)
+    const height = 11 + maxLines * 4
+    if (top + height > PAGE_H - 25) {
+      pdf.addPage()
+      top = MARGIN
+    }
+    setDraw([224, 229, 237])
+    pdf.line(MARGIN, top, RIGHT, top)
+    setText(accent)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7)
+    if (hasPayment) pdf.text('PAYMENT DETAILS', MARGIN, top + 6)
+    if (hasNotes) pdf.text('TERMS / NOTES', MARGIN + 96, top + 6)
+    setText(muted)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7)
+    if (hasPayment) pdf.text(leftLines, MARGIN, top + 11)
+    if (hasNotes) pdf.text(rightLines, MARGIN + 96, top + 11)
+    return top + height
+  }
+
+  // Layout-specific masthead and information grid.
+  y = drawHeader()
+  y = drawInfoBlocks(y)
+  y = drawItems(y)
+  y = drawTotals(y + 1)
+
+  if (doc.status === 'paid' && doc.paid_stamp !== false) {
+    if (y + 12 > PAGE_H - 20) {
+      pdf.addPage()
+      y = MARGIN
+    }
+    setDraw([22, 125, 87])
+    setText([22, 125, 87])
+    pdf.setLineWidth(1)
+    pdf.roundedRect(MARGIN, y, 25, 9, 1.5, 1.5, 'S')
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(9)
+    pdf.text('PAID', MARGIN + 12.5, y + 6.2, { align: 'center' })
+    y += 14
+  }
+
+  y = drawSignature(y + 1)
+  drawFooter(y + 1)
+
+  if (needsWatermark) {
+    const pageCount = pdf.getNumberOfPages()
+    for (let page = 1; page <= pageCount; page += 1) {
+      pdf.setPage(page)
+      setText([145, 153, 166])
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(7)
+      pdf.text('Created with ColeInvoice', PAGE_W / 2, PAGE_H - 8, { align: 'center' })
+      pdf.setTextColor(accent[0], accent[1], accent[2])
+      pdf.textWithLink(websiteUrl, PAGE_W / 2, PAGE_H - 4, { url: websiteUrl, align: 'center' })
+    }
+  }
+
   return pdf
 }
-function drawContact(pdf: jsPDF, values: Array<string | null | undefined>, x: number, startY: number, width: number) { let y = startY; pdf.setFont('helvetica', 'normal'); pdf.setTextColor(71, 85, 105); values.filter(Boolean).forEach((value) => { const lines = pdf.splitTextToSize(value as string, width); pdf.text(lines, x, y); y += Math.max(5, lines.length * 4.5) }) }
-function formatDate(dateStr: string): string { return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) }
-
-function drawContactHeight(pdf:jsPDF, values:Array<string|null|undefined>,width:number){return values.filter(Boolean).reduce((sum,v)=>sum+Math.max(5,pdf.splitTextToSize(v!,width).length*4.5),0)}

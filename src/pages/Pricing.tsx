@@ -14,6 +14,7 @@ export default function Pricing() {
   const [settings, setSettings] = useState<AdminSettings | null>(null)
   const [payments, setPayments] = useState<PaymentRequest[]>([])
   const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'lifetime'>('monthly')
   const [loading, setLoading] = useState(true)
 
   // Payment form state
@@ -67,15 +68,19 @@ export default function Pricing() {
       return
     }
 
+    const selectedAmount = selectedPlan === 'lifetime' ? 20000 : settings.subscription_price
     const { error: submitError } = await submitPaymentRequest(
-      settings.subscription_price,
+      selectedAmount,
       paymentRef,
-      url
+      url,
+      selectedPlan
     )
     if (submitError) {
       setError(submitError)
     } else {
-      setSuccess('Payment submitted! Your subscription is awaiting verification by our admin.')
+      setSuccess(selectedPlan === 'lifetime'
+        ? 'Lifetime payment submitted! Your one-time access will be activated after admin verification.'
+        : 'Payment submitted! Your monthly subscription is awaiting verification by our admin.')
       setShowPaymentForm(false)
       setPaymentRef('')
       setReceiptFile(null)
@@ -126,9 +131,9 @@ export default function Pricing() {
             <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
               <CheckCircle className="h-6 w-6 text-green-600" />
               <div>
-                <p className="font-semibold text-green-900">You're on Premium</p>
+                <p className="font-semibold text-green-900">{subscription.plan_type === 'lifetime' ? "You're on Lifetime" : "You're on Premium"}</p>
                 <p className="text-sm text-green-700">
-                  {subscription.expires_at && `Active until ${new Date(subscription.expires_at).toLocaleDateString()}`}
+                  {subscription.plan_type === 'lifetime' ? 'Lifetime access · no renewal' : subscription.expires_at ? `Active until ${new Date(subscription.expires_at).toLocaleDateString()}` : 'Premium access active'}
                 </p>
               </div>
             </div>
@@ -144,8 +149,16 @@ export default function Pricing() {
         </div>
       )}
 
+      {success && !showPaymentForm && (
+        <div className="mx-auto mt-6 flex max-w-2xl items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+          <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600" />
+          <span className="flex-1">{success}</span>
+          <button type="button" aria-label="Dismiss success message" onClick={() => setSuccess(null)} className="text-green-700">×</button>
+        </div>
+      )}
+
       {/* Plans */}
-      <div className="mx-auto mt-12 grid max-w-4xl gap-8 md:grid-cols-2">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-6 md:grid-cols-2 xl:grid-cols-3">
         {/* Free Plan */}
         <div className="card p-8">
           <h3 className="text-lg font-semibold text-slate-900">Free Plan</h3>
@@ -191,17 +204,56 @@ export default function Pricing() {
           </ul>
           {user && subscription?.is_premium ? (
             <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">
-              Premium Active
+              {subscription.plan_type === 'lifetime' ? 'Included in Lifetime' : 'Premium Active'}
             </div>
           ) : user ? (
             <button
-              onClick={() => setShowPaymentForm(true)}
+              onClick={() => { setSelectedPlan('monthly'); setError(null); setSuccess(null); setShowPaymentForm(true) }}
               className="btn-primary mt-8 w-full justify-center"
             >
               Upgrade to Premium
             </button>
           ) : (
             <Link to="/register" className="btn-primary mt-8 w-full justify-center">Sign up to Upgrade</Link>
+          )}
+        </div>
+
+        {/* Lifetime Plan — additional option; existing plan prices remain unchanged */}
+        <div className="card border-2 border-amber-200 bg-amber-50/60 p-8">
+          <div className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-amber-600" />
+            <h3 className="text-lg font-semibold text-amber-950">Lifetime</h3>
+          </div>
+          <p className="mt-1 text-sm text-amber-800">Pay once, use ColeInvoice for life</p>
+          <p className="mt-4 text-4xl font-bold text-slate-900">
+            ₦20,000
+            <span className="block pt-1 text-base font-normal text-slate-500">one-time payment</span>
+          </p>
+          <ul className="mt-6 space-y-3">
+            {premiumFeatures.slice(1).map((f) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
+                <span className="text-sm text-slate-700">{f}</span>
+              </li>
+            ))}
+            <li className="flex items-start gap-2">
+              <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
+              <span className="text-sm text-slate-700">No monthly renewal</span>
+            </li>
+          </ul>
+          {user && subscription?.plan_type === 'lifetime' && subscription.is_premium ? (
+            <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">
+              Lifetime Active
+            </div>
+          ) : user ? (
+            <button
+              onClick={() => { setSelectedPlan('lifetime'); setError(null); setSuccess(null); setShowPaymentForm(true) }}
+              className="btn-primary mt-8 w-full justify-center"
+            >
+              Get Lifetime Access
+            </button>
+          ) : (
+            <Link to="/register" className="btn-primary mt-8 w-full justify-center">Sign up for Lifetime</Link>
           )}
         </div>
       </div>
@@ -224,7 +276,7 @@ export default function Pricing() {
                      <Clock className="h-5 w-5" />}
                   </div>
                   <div>
-                    <p className="font-medium text-slate-900">₦{payment.amount.toLocaleString()}</p>
+                    <p className="font-medium text-slate-900">₦{payment.amount.toLocaleString()} · {payment.plan_type === 'lifetime' ? 'Lifetime' : 'Monthly Premium'}</p>
                     <p className="text-sm text-slate-500">Ref: {payment.payment_reference}</p>
                     {payment.admin_note && (
                       <p className="text-xs text-slate-500 mt-1">Admin note: {payment.admin_note}</p>
@@ -249,7 +301,7 @@ export default function Pricing() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPaymentForm(false)}>
           <div className="card max-h-[90vh] max-w-lg overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-900">Upgrade to Premium</h2>
+              <h2 className="text-xl font-bold text-slate-900">{selectedPlan === 'lifetime' ? 'Get Lifetime Access' : 'Upgrade to Premium'}</h2>
               <button onClick={() => setShowPaymentForm(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
@@ -274,7 +326,7 @@ export default function Pricing() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-slate-600">Amount:</span>
-                  <span className="font-semibold text-slate-900">₦{settings.subscription_price.toLocaleString()}</span>
+                  <span className="font-semibold text-slate-900">₦{(selectedPlan === 'lifetime' ? 20000 : settings.subscription_price).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-600">Bank:</span>
@@ -290,7 +342,7 @@ export default function Pricing() {
                 </div>
               </div>
               <p className="mt-3 text-xs text-slate-500">
-                Transfer the amount to the account above, then submit your proof of payment below. Your premium will be activated after admin verification.
+                Transfer the amount to the account above, then submit your proof of payment below. {selectedPlan === 'lifetime' ? 'Your lifetime access' : 'Your monthly Premium access'} will be activated after admin verification.
               </p>
             </div>
 
@@ -319,7 +371,7 @@ export default function Pricing() {
                 </label>
               </div>
               <button type="submit" disabled={submitting} className="btn-primary w-full justify-center">
-                {submitting ? 'Submitting...' : 'Submit Payment for Verification'}
+                {submitting ? 'Submitting...' : selectedPlan === 'lifetime' ? 'Submit Lifetime Payment' : 'Submit Monthly Payment'}
               </button>
             </form>
           </div>

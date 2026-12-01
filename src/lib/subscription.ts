@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 
 export interface SubscriptionInfo {
   status: string
+  plan_type: 'monthly' | 'lifetime' | null
   expires_at: string | null
   is_premium: boolean
 }
@@ -10,7 +11,7 @@ export async function getSubscriptionStatus(): Promise<SubscriptionInfo> {
   const { data, error } = await supabase.rpc('get_subscription_status')
   if (error) {
     console.error('Error getting subscription status:', error)
-    return { status: 'free', expires_at: null, is_premium: false }
+    return { status: 'free', plan_type: null, expires_at: null, is_premium: false }
   }
   return data as SubscriptionInfo
 }
@@ -32,10 +33,12 @@ export async function recordPdfDownload(): Promise<{
 export async function submitPaymentRequest(
   amount: number,
   paymentReference: string,
-  receiptUrl: string
+  receiptUrl: string,
+  planType: 'monthly' | 'lifetime' = 'monthly'
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.from('payment_requests').insert({
     amount,
+    plan_type: planType,
     payment_reference: paymentReference,
     receipt_url: receiptUrl,
     status: 'pending',

@@ -36,7 +36,7 @@ export default function Register() {
       setError(error)
       setLoading(false)
     } else {
-      if (needsConfirmation) { setError('Account created. Check your email to confirm your account, then sign in.'); setLoading(false) } else navigate('/dashboard')
+      if (needsConfirmation) { setError('Your account was created, but email confirmation is still enabled in Supabase. Please contact the site administrator or disable email confirmations in Supabase Authentication settings.'); setLoading(false) } else navigate('/dashboard')
     }
   }
 

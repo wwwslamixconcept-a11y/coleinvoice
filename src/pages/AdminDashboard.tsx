@@ -20,16 +20,28 @@ export default function AdminDashboard() {
   const [success, setSuccess] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
     const [usersRes, subsRes, paymentsRes, settingsRes] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
       supabase.from('subscriptions').select('*').order('created_at', { ascending: false }),
       supabase.from('payment_requests').select('*').order('created_at', { ascending: false }),
       supabase.from('admin_settings').select('*').maybeSingle(),
     ])
+
+    const failures = [usersRes, subsRes, paymentsRes, settingsRes]
+      .filter((result) => result.error)
+      .map((result) => result.error?.message)
+      .filter(Boolean)
+
     setUsers((usersRes.data || []) as UserProfile[])
     setSubscriptions((subsRes.data || []) as Subscription[])
     setPayments((paymentsRes.data || []) as PaymentRequest[])
-    setSettings(settingsRes.data as AdminSettings)
+    setSettings((settingsRes.data || null) as AdminSettings | null)
+
+    if (failures.length) {
+      setError(`Some admin data could not be loaded: ${failures.join(' | ')}. Check that the ColeInvoice Supabase setup SQL has been run and this account has admin access.`)
+    }
     setLoading(false)
   }, [])
 

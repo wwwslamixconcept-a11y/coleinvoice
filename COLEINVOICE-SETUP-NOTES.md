@@ -36,3 +36,12 @@ The bootstrap preserves administrator status only when the account already has t
 The template picker now contains eight distinct templates. The three free layouts remain available, while the five Pro layouts use different page compositions, header systems, metadata placement, table treatments and totals panels. The on-screen preview and generated PDF use the same selected layout.
 
 For an existing Supabase project that already ran the previous setup SQL, run `supabase/migrations/20261201000000_premium_template_layouts.sql` once. It updates the allowed `documents.template_id` values to include `prism` and `corporate`. Do not rerun the full schema bootstrap for this template-only update.
+
+## Owner administrator: slamixconcept@gmail.com
+
+1. In Supabase Dashboard, open **Authentication → Users** (or register through the ColeInvoice signup page) and create the account `slamixconcept@gmail.com`.
+2. In Supabase **Authentication → Settings → User Signups**, turn **Confirm email** OFF. This allows a new user to sign in immediately after signup.
+3. In Supabase **SQL Editor**, run the complete contents of `supabase/promote_coleinvoice_owner.sql`. It promotes only `slamixconcept@gmail.com`; it does not grant admin to other users.
+4. Sign out of ColeInvoice and sign back in. Then open `/admin`.
+
+Do not put a Supabase service-role key in Vercel's `VITE_` environment variables or in frontend code.

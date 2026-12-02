@@ -1,0 +1,9 @@
+In src/lib/templates.ts, change only the Classic Blue template color:
+
+FROM:
+color: '#204ED8',
+
+TO:
+color: '#174DE8',
+
+Leave all other template colors and layouts unchanged.

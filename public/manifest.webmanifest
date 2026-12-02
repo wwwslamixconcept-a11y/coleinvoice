@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "ColeInvoice \u2014 Invoice, Receipt & Estimate Maker",
+  "name": "ColeInvoice — Invoice, Receipt & Estimate Maker",
   "short_name": "ColeInvoice",
   "description": "Create and manage professional invoices, receipts and estimates with ColeInvoice.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#eef1f6",
-  "theme_color": "#204ed8",
+  "background_color": "#F4F7FC",
+  "theme_color": "#174DE8",
   "icons": [
     {
       "src": "/icons/icon-192.png",

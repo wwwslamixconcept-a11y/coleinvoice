@@ -1,0 +1,27 @@
+/* Add these overrides at the VERY BOTTOM of src/index.css. */
+:root {
+  --primary: #174DE8;
+  --ink: #0B1740;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #143FC0;
+}
+
+.template-card.is-selected {
+  border-color: #174DE8;
+  box-shadow: 0 0 0 3px rgba(23, 77, 232, .08);
+}
+
+.template-gallery-tab.is-active {
+  background: #174DE8;
+  border-color: #174DE8;
+}
+
+Also use Find/Replace in src/index.css for these exact brand-only values:
+- #204ed8 or #204ED8 -> #174DE8
+- #193fb8 -> #143FC0
+- #10152d -> #0B1740
+- #173fce -> #174DE8
+
+Do not replace other colors used by the individual invoice templates (green, gold, midnight, etc.).

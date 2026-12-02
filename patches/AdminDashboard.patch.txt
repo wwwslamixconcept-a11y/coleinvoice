@@ -1,0 +1,16 @@
+In src/pages/AdminDashboard.tsx:
+
+1. Add this import with the other imports:
+import BrandLogo from '../components/BrandLogo'
+
+2. Remove Shield from the lucide-react import list if it is no longer used elsewhere in this file.
+
+3. Find this admin header block:
+<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600">
+  <Shield className="h-5 w-5 text-white" />
+</div>
+
+Replace it with:
+<BrandLogo markOnly className="h-11 w-11 shrink-0" />
+
+Do not replace the entire AdminDashboard.tsx file; this is a small header-only change.

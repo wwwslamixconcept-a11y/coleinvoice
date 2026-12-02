@@ -1,8 +1,27 @@
 import { brandName } from '../lib/brand'
 
-type BrandLogoProps = { markOnly?: boolean; className?: string; decorative?: boolean }
+type BrandLogoProps = {
+  markOnly?: boolean
+  className?: string
+  decorative?: boolean
+}
 
-/** Shared, self-contained SVG lockup; no remote fonts or image services. */
-export default function BrandLogo({ markOnly = false, className = '', decorative = false }: BrandLogoProps) {
-  return <img src={markOnly ? '/brand/mark.svg' : '/brand/logo.svg'} alt={decorative ? '' : brandName} className={`block h-auto max-w-full object-contain ${className}`} width={markOnly ? 256 : 998} height={markOnly ? 256 : 250} />
+/** One shared brand component used by the navbar, footer, auth screens and install prompt. */
+export default function BrandLogo({
+  markOnly = false,
+  className = '',
+  decorative = false,
+}: BrandLogoProps) {
+  return (
+    <img
+      src={markOnly ? '/brand/mark.svg' : '/brand/logo.svg'}
+      alt={decorative ? '' : brandName}
+      aria-hidden={decorative ? true : undefined}
+      className={`block h-auto max-w-full object-contain ${className}`}
+      width={markOnly ? 256 : 1000}
+      height={256}
+      decoding="async"
+      draggable={false}
+    />
+  )
 }

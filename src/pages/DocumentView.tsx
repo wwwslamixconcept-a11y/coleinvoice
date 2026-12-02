@@ -35,8 +35,8 @@ export default function DocumentView() {
   const [paymentReference, setPaymentReference] = useState('')
   const [paymentNotes, setPaymentNotes] = useState('')
 
-  const refreshDocument = useCallback(async () => {
-    if (!user || !id) return
+  const refreshDocument = useCallback(async (): Promise<DocumentData | null> => {
+    if (!user || !id) return null
     const { data, error } = await supabase.from('documents').select('*').eq('id', id).eq('user_id', user.id).single()
     if (error) throw error
     const nextDoc = data as DocumentData
@@ -46,14 +46,63 @@ export default function DocumentView() {
       if (result.error) throw result.error
       setPayments((result.data || []) as InvoicePayment[])
     } else setPayments([])
+    return nextDoc
   }, [id, user?.id])
 
   useEffect(() => {
     let active = true
     setLoading(true)
-    refreshDocument().catch(error => { if (active) setNotice(error instanceof Error ? error.message : 'Unable to load this document.') }).finally(() => { if (active) setLoading(false) })
+
+    refreshDocument().then(async loadedDoc => {
+      if (!active || !loadedDoc) return
+
+      const url = new URL(window.location.href)
+      const paymentIntent = url.searchParams.get('recordPayment')
+      if (paymentIntent !== 'partial' && paymentIntent !== 'full') return
+
+      // Remove the one-time intent so a page refresh cannot open a second payment form.
+      url.searchParams.delete('recordPayment')
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+
+      if (loadedDoc.type !== 'invoice') return
+
+      let currentDoc = loadedDoc
+
+      // The SQL RPC correctly rejects Draft invoices. Issue it as Unpaid first.
+      if (currentDoc.status === 'draft') {
+        const { error } = await supabase.from('documents')
+          .update({ status: 'unpaid', updated_at: new Date().toISOString() })
+          .eq('id', currentDoc.id)
+          .eq('user_id', user!.id)
+
+        if (error) throw error
+
+        currentDoc = { ...currentDoc, status: 'unpaid' }
+        if (active) setDoc(currentDoc)
+      }
+
+      if (!active) return
+
+      const balanceDue = Math.max(0, calculateTotal(currentDoc).total - Number(currentDoc.amount_paid || 0))
+      if (balanceDue <= 0) {
+        setNotice('This invoice is already fully paid.')
+        return
+      }
+
+      setPaymentAmount(paymentIntent === 'full' ? balanceDue.toFixed(2) : '')
+      setPaymentDate(today())
+      setPaymentMethod('')
+      setPaymentReference('')
+      setPaymentNotes('')
+      setSheet('payment')
+    }).catch(error => {
+      if (active) setNotice(error instanceof Error ? error.message : 'Unable to load this document.')
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+
     return () => { active = false }
-  }, [refreshDocument])
+  }, [refreshDocument, user?.id])
 
   const refreshPdfUsage = useCallback(async () => {
     setUsageError('')
@@ -145,6 +194,47 @@ export default function DocumentView() {
     setSheet('')
   }
 
+  async function beginPayment(mode: 'partial' | 'full') {
+    if (!doc || !user || busy || doc.type !== 'invoice') return
+
+    let currentDoc = doc
+
+    // Allow payment recording directly from Draft, but issue the invoice first.
+    if (currentDoc.status === 'draft') {
+      setBusy(true)
+      try {
+        const { error } = await supabase.from('documents')
+          .update({ status: 'unpaid', updated_at: new Date().toISOString() })
+          .eq('id', currentDoc.id)
+          .eq('user_id', user.id)
+
+        if (error) throw error
+
+        currentDoc = { ...currentDoc, status: 'unpaid' }
+        setDoc(currentDoc)
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : 'Could not issue this invoice.')
+        return
+      } finally {
+        setBusy(false)
+      }
+    }
+
+    const balanceDue = Math.max(0, calculateTotal(currentDoc).total - Number(currentDoc.amount_paid || 0))
+    if (balanceDue <= 0) {
+      setNotice('This invoice is already fully paid.')
+      setSheet('')
+      return
+    }
+
+    setPaymentAmount(mode === 'full' ? balanceDue.toFixed(2) : '')
+    setPaymentDate(today())
+    setPaymentMethod('')
+    setPaymentReference('')
+    setPaymentNotes('')
+    setSheet('payment')
+  }
+
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!doc || !user || busy) return
@@ -228,7 +318,10 @@ export default function DocumentView() {
             <div className="flex items-center justify-between text-sm"><span className="text-slate-500">Amount paid</span><strong className="text-emerald-700">{formatCurrency(amountPaid, doc.currency)}</strong></div>
             <div className="mt-2 flex items-center justify-between text-sm"><span className="text-slate-500">Balance remaining</span><strong>{formatCurrency(balance, doc.currency)}</strong></div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${total > 0 ? Math.min(100, amountPaid / total * 100) : 0}%` }}/></div>
-            {doc.status !== 'draft' && balance > 0 && <button disabled={busy} className="btn-primary mt-4 w-full" onClick={() => setSheet('payment')}><Wallet size={18}/> Record payment</button>}
+            {balance > 0 && <div className="mt-4 grid grid-cols-2 gap-2">
+              <button disabled={busy} className="btn-primary w-full" onClick={() => void beginPayment('partial')}><Wallet size={17}/> Part payment</button>
+              <button disabled={busy} className="btn-secondary w-full" onClick={() => void beginPayment('full')}>Pay full balance</button>
+            </div>}
             {doc.status === 'paid' && <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700"><CheckCircle2 size={15}/> Fully paid</p>}
           </div>}
           <p className="mt-3 text-xs text-slate-500">Delivery status is not tracked by the app.</p>
@@ -250,7 +343,26 @@ export default function DocumentView() {
     </div>
 
     {sheet === 'status' && <Sheet title="Payment status" onClose={() => setSheet('')}>
-      {isInvoice ? <div className="space-y-3"><p className="text-sm text-slate-600">Invoice payment status is updated automatically from the payments you record.</p>{hasRecordedPayment ? <div className="rounded-xl bg-slate-50 p-4"><p className="font-bold capitalize">{statusLabel}</p><p className="mt-1 text-sm text-slate-500">{formatCurrency(amountPaid, doc.currency)} received of {formatCurrency(total, doc.currency)}.</p></div> : <div className="space-y-2">{['draft', 'unpaid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}</div> : <div className="space-y-2">{['draft', 'unpaid', 'paid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}
+      {isInvoice ? <div className="space-y-3">
+        <p className="text-sm text-slate-600">Choose Draft or Unpaid, or record a payment. ColeInvoice applies the correct status and stamp automatically.</p>
+        {!hasRecordedPayment ? <div className="space-y-2">
+          <button className="btn-secondary w-full text-left" onClick={() => void updateStatus('draft')}>Draft</button>
+          <button className="btn-secondary w-full text-left" onClick={() => void updateStatus('unpaid')}>Unpaid</button>
+        </div> : <div className="rounded-xl bg-slate-50 p-4">
+          <p className="font-bold capitalize">{statusLabel}</p>
+          <p className="mt-1 text-sm text-slate-500">{formatCurrency(amountPaid, doc.currency)} received of {formatCurrency(total, doc.currency)}.</p>
+        </div>}
+        {balance > 0 && <div className="space-y-2 pt-1">
+          <button disabled={busy} className="btn-secondary w-full text-left" onClick={() => void beginPayment('partial')}>
+            <strong className="block">Partially Paid</strong>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Enter the amount received. A rectangular red stamp is applied automatically.</span>
+          </button>
+          <button disabled={busy} className="btn-secondary w-full text-left" onClick={() => void beginPayment('full')}>
+            <strong className="block">Paid</strong>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Record the remaining balance. A circular red stamp is applied automatically.</span>
+          </button>
+        </div>}
+      </div> : <div className="space-y-2">{['draft', 'unpaid', 'paid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}
     </Sheet>}
 
     {(sheet === 'share' || sheet === 'download') && <Sheet title={sheet === 'share' ? 'Share document' : 'Download document'} onClose={() => setSheet('')}>
@@ -276,6 +388,7 @@ export default function DocumentView() {
       <form className="space-y-4" onSubmit={event => void recordPayment(event)}>
         <div className="rounded-xl bg-slate-50 p-3 text-sm"><div className="flex justify-between"><span className="text-slate-500">Invoice total</span><strong>{formatCurrency(total, doc.currency)}</strong></div><div className="mt-2 flex justify-between"><span className="text-slate-500">Already paid</span><strong className="text-emerald-700">{formatCurrency(amountPaid, doc.currency)}</strong></div><div className="mt-2 flex justify-between"><span className="text-slate-500">Balance due</span><strong>{formatCurrency(balance, doc.currency)}</strong></div></div>
         <Field label="Amount received"><input required autoFocus className="input-field" type="number" min="0.01" max={balance} step="0.01" inputMode="decimal" placeholder="Enter amount received" value={paymentAmount} onChange={event => setPaymentAmount(event.target.value)}/></Field>
+        <button type="button" className="text-sm font-semibold text-brand-700 underline" onClick={() => setPaymentAmount(balance.toFixed(2))}>Use the full remaining balance</button>
         <Field label="Payment date"><input required className="input-field" type="date" value={paymentDate} onChange={event => setPaymentDate(event.target.value)}/></Field>
         <Field label="Payment method (optional)"><input className="input-field" placeholder="Bank transfer, cash, POS…" value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}/></Field>
         <Field label="Reference (optional)"><input className="input-field" placeholder="Transaction reference" value={paymentReference} onChange={event => setPaymentReference(event.target.value)}/></Field>

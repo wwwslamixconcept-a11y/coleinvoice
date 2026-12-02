@@ -1,15 +1,27 @@
 COLEINVOICE — PAYMENT, STAMPS, SHARING & IPHONE INSTALL UPDATE
 
 IMPORTANT ORDER
-1. Open Supabase SQL Editor.
-2. Run the separate file: ColeInvoice-Payment-Sharing-Migration.sql
-3. Wait for the SQL Editor to report success.
-4. Extract this ZIP into the root of your existing ColeInvoice project (the folder containing package.json).
-5. Allow the included files to merge and replace files with the same paths.
-6. Run `npm test`.
-7. Run `npm run build`.
-8. If both pass, review the changes in GitHub Desktop, commit, and push to main.
-9. Wait for Vercel to finish deploying.
+1. You already ran the Supabase payment migration, so DO NOT run it again for this frontend fix.
+2. Extract this ZIP into the root of your existing ColeInvoice project (the folder containing package.json).
+3. Allow the included files to merge and replace files with the same paths.
+4. Run `npm test`.
+5. Run `npm run build`.
+6. If both pass, review the changes in GitHub Desktop, commit, and push to main.
+7. Wait for Vercel to finish deploying.
+
+FILES CHANGED IN THIS FIX
+- src/pages/DocumentEditor.tsx
+- src/pages/DocumentView.tsx
+
+The existing stamp renderer and payment export code are included unchanged in this ZIP.
+
+PAYMENT FLOW FIX (THIS UPDATE)
+- The invoice editor now offers Draft, Unpaid, Partially Paid and Paid actions.
+- Partially Paid saves the invoice if needed, opens Record Payment and lets the user enter the amount received.
+- Paid saves the invoice if needed and opens Record Payment with the full remaining balance prefilled.
+- Draft invoices are changed to Unpaid before the payment RPC is called, matching the SQL rule that rejects payments against Draft invoices.
+- The invoice detail screen now offers Part payment and Pay full balance, including when the invoice is still Draft.
+- After recording a payment, the existing SQL RPC updates amount_paid and status; the existing red rectangular and circular stamps render from that status in preview, PDF and PNG.
 
 WHAT THIS UPDATE ADDS
 
@@ -64,7 +76,10 @@ DEPENDENCIES
 - No Resend changes.
 - No environment-variable changes.
 
+SQL NOTE
+The payment migration has already been run successfully. This ZIP contains frontend changes only; do not rerun the SQL migration.
+
 TESTING NOTE
 The source files passed TypeScript syntax-transpilation checks and the calculation test suite passed in the preparation environment. A full Vite production build could not be run here because npm dependencies were not available offline. Run `npm run build` in your project before pushing.
 
-Do not deploy the frontend before running the SQL migration. The payment ledger and PDF usage status RPC must exist first.
+The payment migration must already exist in Supabase before this frontend can record payments. You confirmed it ran successfully, so do not run it again.

@@ -294,12 +294,14 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
 
   const tableX = MARGIN
   const tableW = CONTENT_W
-  const descW = 84
+  const itemNameW = 48
+  const descW = 36
   const qtyW = 18
   const priceW = 35
-  const amountW = tableW - descW - qtyW - priceW
-  const qtyRight = tableX + descW + qtyW - 3
-  const priceRight = tableX + descW + qtyW + priceW - 3
+  const amountW = tableW - itemNameW - descW - qtyW - priceW
+  const descriptionX = tableX + itemNameW + 3
+  const qtyRight = tableX + itemNameW + descW + qtyW - 3
+  const priceRight = tableX + itemNameW + descW + qtyW + priceW - 3
   const amountRight = tableX + tableW - 3
 
   function drawTableHeader(top: number): number {
@@ -311,7 +313,8 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
     setText(minimalHeader ? ink : [255, 255, 255])
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(7.2)
-    pdf.text('DESCRIPTION', tableX + 3, top + 5.8)
+    pdf.text('ITEM', tableX + 3, top + 5.8)
+    pdf.text('DESCRIPTION', descriptionX, top + 5.8)
     pdf.text('QTY', qtyRight, top + 5.8, { align: 'right' })
     pdf.text('UNIT PRICE', priceRight, top + 5.8, { align: 'right' })
     pdf.text('AMOUNT', amountRight, top + 5.8, { align: 'right' })
@@ -334,8 +337,11 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(7.6)
     doc.items.forEach((item, index) => {
-      const descriptionLines = pdf.splitTextToSize(item.description || '—', descW - 7)
-      const rowHeight = Math.max(9, descriptionLines.length * 4.2 + 3)
+      const itemName = item.name?.trim() || item.description || '—'
+      const itemDescription = item.name?.trim() ? item.description || '' : ''
+      const nameLines = pdf.splitTextToSize(itemName, itemNameW - 7)
+      const descriptionLines = itemDescription ? pdf.splitTextToSize(itemDescription, descW - 7) : []
+      const rowHeight = Math.max(9, nameLines.length * 4.2 + 3, descriptionLines.length * 3.8 + 3)
       if (currentY + rowHeight > PAGE_H - 43) {
         currentY = continuationPage()
         pdf.setFont('helvetica', 'normal')
@@ -346,7 +352,17 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
         pdf.rect(tableX, currentY, tableW, rowHeight, 'F')
       }
       setText(ink)
-      pdf.text(descriptionLines, tableX + 3, currentY + 5)
+      pdf.setFont('helvetica', 'bold')
+      pdf.text(nameLines, tableX + 3, currentY + 5)
+      if (descriptionLines.length) {
+        pdf.setTextColor(100, 116, 139)
+        pdf.setFont('helvetica', 'normal')
+        pdf.setFontSize(6.6)
+        pdf.text(descriptionLines, descriptionX, currentY + 5)
+      }
+      pdf.setTextColor(ink[0], ink[1], ink[2])
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(7.6)
       pdf.text(String(item.quantity), qtyRight, currentY + 5, { align: 'right' })
       pdf.text(money(item.unitPrice), priceRight, currentY + 5, { align: 'right' })
       pdf.setFont('helvetica', 'bold')

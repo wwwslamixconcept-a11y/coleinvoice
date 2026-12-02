@@ -52,6 +52,12 @@ IPHONE INSTALLATION
 DOCUMENT LIST
 - Adds Partially Paid to the document status filter, summary cards and status badges.
 
+BUSINESS PROFILE AUTO-FILL
+- The first saved invoice stores Bill From business name, email, phone, address and logo in the user profile.
+- New invoices automatically load those saved details, so users do not have to enter them again.
+- Editing Bill From on an invoice updates the saved business profile for future invoices.
+- Uses the existing profiles table and permissions; no additional SQL migration is required for this feature.
+
 DEPENDENCIES
 - No new npm dependencies.
 - No package.json or package-lock.json changes are required.

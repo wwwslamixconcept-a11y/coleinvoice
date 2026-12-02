@@ -8,6 +8,7 @@ export type PaidPlanType = 'monthly' | 'lifetime'
 
 export interface LineItem {
   id: string
+  name?: string
   description: string
   quantity: number
   unitPrice: number

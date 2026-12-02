@@ -86,22 +86,24 @@ function ItemsTable({ doc, color, money, variant = 'accent' }: {
     <table className={`invoice-items-table invoice-items-table--${variant} w-full table-fixed border-collapse text-left`}>
       <thead style={{ background: variant === 'dark' ? '#111827' : variant === 'minimal' ? '#F1F5F9' : color, color: variant === 'minimal' ? '#334155' : '#fff' }}>
         <tr>
-          <th className="w-[43%] p-2">Description</th>
-          <th className="w-[11%] p-2 text-right">Qty</th>
-          <th className="w-[22%] p-2 text-right">Price</th>
-          <th className="w-[24%] p-2 text-right">Amount</th>
+          <th className="w-[25%] p-2">Item</th>
+          <th className="w-[30%] p-2">Description</th>
+          <th className="w-[10%] p-2 text-right">Qty</th>
+          <th className="w-[17%] p-2 text-right">Price</th>
+          <th className="w-[18%] p-2 text-right">Amount</th>
         </tr>
       </thead>
       <tbody>
         {doc.items.length ? doc.items.map((item, index) => (
           <tr key={item.id} className={variant === 'zebra' && index % 2 === 0 ? 'bg-slate-50' : ''}>
-            <td className="break-words p-2">{item.description}</td>
+            <td className="break-words p-2 font-semibold">{item.name?.trim() || item.description || '—'}</td>
+            <td className="break-words p-2 text-slate-500">{item.name?.trim() ? item.description : ''}</td>
             <td className="p-2 text-right">{item.quantity}</td>
             <td className="p-2 text-right">{money(item.unitPrice)}</td>
             <td className="p-2 text-right font-semibold">{money(item.quantity * item.unitPrice)}</td>
           </tr>
         )) : (
-          <tr><td colSpan={4} className="p-4 text-center text-slate-400">Your invoice items will appear here</td></tr>
+          <tr><td colSpan={5} className="p-4 text-center text-slate-400">Your invoice items will appear here</td></tr>
         )}
       </tbody>
     </table>

@@ -114,13 +114,18 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0)))
     : 0
   const balance = Math.max(0, total - amountPaid)
-  const items = doc.items.length ? doc.items : [{ id: 'empty', description: 'Invoice items will appear here', quantity: 1, unitPrice: 0 }]
+  const items = doc.items.length ? doc.items : [{ id: 'empty', name: '', description: 'Invoice items will appear here', quantity: 1, unitPrice: 0 }]
 
   // Estimate a tall, single-image canvas. A conservative cap avoids iOS canvas memory failures.
   let estimatedHeight = 1420
   for (const item of items) {
-    ctx.font = '28px Arial, sans-serif'
-    estimatedHeight += Math.max(62, wrapText(ctx, item.description, 470).length * 36 + 24)
+    const itemName = item.name?.trim() || item.description || 'Item'
+    const itemDescription = item.name?.trim() ? item.description || '' : ''
+    ctx.font = '700 28px Arial, sans-serif'
+    const nameHeight = wrapText(ctx, itemName, 220).length * 36
+    ctx.font = '24px Arial, sans-serif'
+    const descriptionHeight = itemDescription ? wrapText(ctx, itemDescription, 360).length * 32 : 0
+    estimatedHeight += Math.max(62, nameHeight, descriptionHeight) + 24
   }
   estimatedHeight += Math.max(0, wrapText(ctx, doc.notes || '', 470).length - 1) * 34
   estimatedHeight += Math.max(0, wrapText(ctx, doc.payment_method || '', 470).length - 1) * 34
@@ -240,7 +245,9 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
 
   const tableX = MARGIN
   const tableW = WIDTH - MARGIN * 2
-  const descW = 520
+  const itemNameW = 270
+  const descW = 370
+  const descriptionX = tableX + itemNameW + 24
   const qtyX = tableX + 700
   const priceX = tableX + 860
   const amountX = tableX + tableW - 24
@@ -250,7 +257,8 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillStyle = '#FFFFFF'
   ctx.font = '800 19px Arial, sans-serif'
   ctx.textAlign = 'left'
-  ctx.fillText('DESCRIPTION', tableX + 24, y + 39)
+  ctx.fillText('ITEM', tableX + 24, y + 39)
+  ctx.fillText('DESCRIPTION', descriptionX, y + 39)
   ctx.textAlign = 'right'
   ctx.fillText('QTY', qtyX, y + 39)
   ctx.fillText('UNIT PRICE', priceX, y + 39)
@@ -261,16 +269,21 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     const item = items[index]
     ctx.fillStyle = index % 2 === 0 ? '#F7F9FC' : '#FFFFFF'
     ctx.fillRect(tableX, y, tableW, 86)
+    const itemName = item.name?.trim() || item.description || '—'
+    const itemDescription = item.name?.trim() ? item.description || '' : ''
     ctx.fillStyle = '#1E293B'
-    ctx.font = '24px Arial, sans-serif'
+    ctx.font = '700 24px Arial, sans-serif'
     ctx.textAlign = 'left'
-    const descHeight = drawWrapped(ctx, item.description, tableX + 24, y + 35, descW, 30)
+    const nameHeight = drawWrapped(ctx, itemName, tableX + 24, y + 35, itemNameW - 40, 30)
+    ctx.fillStyle = '#64748B'
+    ctx.font = '21px Arial, sans-serif'
+    const descHeight = itemDescription ? drawWrapped(ctx, itemDescription, descriptionX, y + 35, descW, 28) : 0
     ctx.textAlign = 'right'
     ctx.fillText(String(item.quantity), qtyX, y + 39)
     ctx.fillText(formatCurrency(item.unitPrice, doc.currency), priceX, y + 39)
     ctx.font = '700 23px Arial, sans-serif'
     ctx.fillText(formatCurrency(item.quantity * item.unitPrice, doc.currency), amountX, y + 39)
-    y += Math.max(86, descHeight + 32)
+    y += Math.max(86, nameHeight + 32, descHeight + 32)
     ctx.strokeStyle = '#E2E8F0'
     ctx.lineWidth = 1
     ctx.beginPath(); ctx.moveTo(tableX, y); ctx.lineTo(tableX + tableW, y); ctx.stroke()

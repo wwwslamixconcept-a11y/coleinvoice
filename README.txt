@@ -1,49 +1,64 @@
-COLEINVOICE — PREMIUM TEMPLATE EXPANSION
+COLEINVOICE — PAYMENT, STAMPS, SHARING & IPHONE INSTALL UPDATE
 
-This is a coordinated source update for the existing ColeInvoice project.
+IMPORTANT ORDER
+1. Open Supabase SQL Editor.
+2. Run the separate file: ColeInvoice-Payment-Sharing-Migration.sql
+3. Wait for the SQL Editor to report success.
+4. Extract this ZIP into the root of your existing ColeInvoice project (the folder containing package.json).
+5. Allow the included files to merge and replace files with the same paths.
+6. Run `npm test`.
+7. Run `npm run build`.
+8. If both pass, review the changes in GitHub Desktop, commit, and push to main.
+9. Wait for Vercel to finish deploying.
 
-NEW PREMIUM TEMPLATES
-1. Pink
-2. Red
-3. Black
-4. Pure Gold — White & Gold
-5. Pure Gold — Black & Gold
-6. Home & Property (general housing/property services)
+WHAT THIS UPDATE ADDS
 
-WHAT CHANGES
-- Adds all six premium options to the shared template registry.
-- All six are marked premium, so the existing premium access checks lock them for free accounts and unlock them for active premium accounts.
-- Adds Luxury and Housing categories to the template gallery.
-- Adds six distinct invoice preview designs.
-- Adds a large diagonal FREE or PAID stamp to the homepage showcase only.
-- The stamp is not passed into the document editor preview or PDF generation.
-- The homepage animation now rotates through the complete template registry and loops continuously.
-- Updates the homepage copy to explain that customers can create professional invoices in minutes using ready-made templates.
-- Adds the requested footer line: “A productive app made for all businesses by Slamix Cole.”
+INVOICE PAYMENTS
+- Adds an amount-paid field and a private invoice payment ledger.
+- Adds a Record Payment form with amount, date, method, reference and notes.
+- Supports multiple payments against one invoice.
+- Prevents a payment from exceeding the remaining balance.
+- Automatically changes invoice status:
+  - Draft: not yet issued.
+  - Unpaid: issued, no payment recorded.
+  - Partially Paid: some payment received, balance remains.
+  - Paid: the full invoice total has been received.
+- Shows payment history, amount paid and balance due.
+- Prevents the client app from manually setting an invoice to Paid or Partially Paid.
+- Existing invoices already marked Paid are migrated to a full paid balance. No fake transaction history is created for them.
 
-FILES INCLUDED
-- src/lib/templates.ts
-- src/components/InvoicePreview.tsx
-- src/components/InvoicePreviewBase.tsx
-- src/components/PremiumInvoicePreview.tsx
-- src/components/TemplateGallery.tsx
-- src/pages/Home.tsx
-- src/components/Footer.tsx
+AUTOMATIC RED STAMPS
+- Partially Paid: distressed rectangular red stamp.
+- Paid: distressed circular red stamp.
+- Stamps update automatically when payments are recorded.
+- Stamps appear in the invoice preview, PDF and PNG image.
+- Invoice stamps are not manually toggled.
 
-INSTALLATION
-1. Download and extract this ZIP into the root of your existing ColeInvoice project — the folder containing package.json.
-2. Allow the files to merge into the existing src folders.
-3. The existing InvoicePreview.tsx is replaced by a small dispatcher. Its previous implementation is preserved as InvoicePreviewBase.tsx.
-4. Run: npm run build
-5. If the build succeeds, open GitHub Desktop.
-6. Review the changed files, commit, and push to main.
-7. Wait for Vercel to deploy, then test the homepage and template gallery.
+SHARE AND DOWNLOAD
+- Share menu order: Share as Image first, then Share as PDF.
+- Download menu order: Download as Image first, then Download as PDF.
+- PNG image generation is built into the browser; no new npm package is required.
+- Image exports do not consume the monthly PDF allowance.
+- Free-plan images include a small ColeInvoice attribution; Premium images do not.
+- PDF share and PDF download both count toward the existing monthly PDF allowance.
+- When the free-plan PDF allowance is exhausted, PDF actions are greyed out. Image actions remain available.
+- The server remains the final authority for the PDF limit.
 
-NO SQL / BACKEND CHANGES
-- No SQL migration.
-- No Supabase settings or Edge Function changes.
-- No Resend changes.
+IPHONE INSTALLATION
+- The existing Install App button now opens a clearer iPhone guide.
+- It walks users through Safari → Share → Add to Home Screen → Add.
+- It also explains Save Image and Save to Files in the iPhone share sheet.
+
+DOCUMENT LIST
+- Adds Partially Paid to the document status filter, summary cards and status badges.
+
+DEPENDENCIES
 - No new npm dependencies.
+- No package.json or package-lock.json changes are required.
+- No Resend changes.
+- No environment-variable changes.
 
-PDF NOTE
-The new templates use the existing PDF layout families (Aurora, Prism, Midnight and Blueprint) with their own accent colours. The housing PDF keeps the clean Blueprint-style structure; the decorative house illustration is used in the on-screen invoice preview. The FREE/PAID showcase stamp is never added to customer documents or PDFs.
+TESTING NOTE
+The source files passed TypeScript syntax-transpilation checks and the calculation test suite passed in the preparation environment. A full Vite production build could not be run here because npm dependencies were not available offline. Run `npm run build` in your project before pushing.
+
+Do not deploy the frontend before running the SQL migration. The payment ledger and PDF usage status RPC must exist first.

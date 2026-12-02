@@ -31,6 +31,21 @@ export function calculateTotal(doc: Pick<DocumentData, 'items' | 'discount_type'
   return { subtotal, discount, tax, total }
 }
 
+
+export type InvoicePaymentState = 'unpaid' | 'partially_paid' | 'paid'
+
+export function getInvoicePaymentState(total: number, amountPaid: number): InvoicePaymentState {
+  const safeTotal = round(nonnegative(total))
+  const safePaid = round(nonnegative(amountPaid))
+  if (safeTotal > 0 && safePaid >= safeTotal) return 'paid'
+  if (safePaid > 0) return 'partially_paid'
+  return 'unpaid'
+}
+
+export function calculateBalanceDue(total: number, amountPaid: number): number {
+  return round(Math.max(0, nonnegative(total) - nonnegative(amountPaid)))
+}
+
 export function formatCurrency(amount: number, currency: string): string {
   const symbols: Record<string, string> = {
     NGN: '₦',

@@ -121,7 +121,8 @@ function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
     ...(totals.tax > 0 ? [[`Tax (${doc.tax_rate}%)`, totals.tax] as [string, number]] : []),
     ...((doc.shipping ?? 0) > 0 ? [['Shipping', doc.shipping ?? 0] as [string, number]] : []),
   ]
-  const balance = doc.type === 'invoice' && doc.status === 'paid' ? 0 : totals.total
+  const amountPaid = doc.type === 'invoice' ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? totals.total : 0))) : 0
+  const balance = doc.type === 'invoice' ? Math.max(0, totals.total - amountPaid) : totals.total
   return (
     <div className={`invoice-totals invoice-totals--${variant}`} style={{ '--invoice-accent': color } as CSSProperties}>
       <div className="space-y-1.5">
@@ -130,10 +131,11 @@ function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
             <span>{label}</span><span className="font-semibold text-slate-700">{money(value)}</span>
           </div>
         ))}
-        {doc.status === 'paid' && <div className="flex justify-between gap-3 text-[.78em] text-slate-500"><span>Paid</span><span className="font-semibold text-emerald-700">{money(totals.total)}</span></div>}
+        {doc.type === 'invoice' && amountPaid > 0 && <div className="flex justify-between gap-3 text-[.78em] text-slate-500"><span>Amount paid</span><span className="font-semibold text-emerald-700">{money(amountPaid)}</span></div>}
+        {doc.type !== 'invoice' && doc.status === 'paid' && <div className="flex justify-between gap-3 text-[.78em] text-slate-500"><span>Paid</span><span className="font-semibold text-emerald-700">{money(totals.total)}</span></div>}
       </div>
       <div className="invoice-total-due mt-3 flex items-center justify-between gap-3 rounded-lg p-3 text-white" style={{ background: variant === 'dark' ? '#111827' : color }}>
-        <span className="text-[.78em] font-extrabold uppercase tracking-wide">{doc.status === 'paid' ? 'Balance due' : doc.type === 'estimate' ? 'Estimated total' : doc.type === 'receipt' ? 'Total paid' : 'Balance due'}</span>
+        <span className="text-[.78em] font-extrabold uppercase tracking-wide">{doc.type === 'invoice' || doc.status === 'paid' ? 'Balance due' : doc.type === 'estimate' ? 'Estimated total' : 'Total paid'}</span>
         <strong className="text-[1.12em]">{money(balance)}</strong>
       </div>
     </div>
@@ -154,7 +156,7 @@ function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) 
 }
 
 function PaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.status !== 'paid' || doc.paid_stamp === false) return null
+  if (doc.type === 'invoice' || doc.status !== 'paid' || doc.paid_stamp === false) return null
   return <div className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
 }
 

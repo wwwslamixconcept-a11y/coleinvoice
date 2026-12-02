@@ -1,0 +1,366 @@
+import type { DocumentData } from './types'
+import { calculateTotal, formatCurrency } from './calculations'
+import { templateFor } from './templates'
+
+const WIDTH = 1200
+const MARGIN = 76
+const RED = '#B42318'
+
+type CanvasContext = CanvasRenderingContext2D
+
+function wrapText(ctx: CanvasContext, text: string, maxWidth: number): string[] {
+  const words = String(text || '').split(/\s+/).filter(Boolean)
+  if (!words.length) return ['']
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word
+    if (ctx.measureText(candidate).width > maxWidth && line) {
+      lines.push(line)
+      line = word
+    } else line = candidate
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+function drawWrapped(ctx: CanvasContext, text: string, x: number, y: number, maxWidth: number, lineHeight: number): number {
+  const lines = wrapText(ctx, text, maxWidth)
+  lines.forEach((line, index) => ctx.fillText(line, x, y + index * lineHeight))
+  return lines.length * lineHeight
+}
+
+function roundRect(ctx: CanvasContext, x: number, y: number, width: number, height: number, radius: number): void {
+  const r = Math.min(radius, width / 2, height / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + width, y, x + width, y + height, r)
+  ctx.arcTo(x + width, y + height, x, y + height, r)
+  ctx.arcTo(x, y + height, x, y, r)
+  ctx.arcTo(x, y, x + width, y, r)
+  ctx.closePath()
+}
+
+async function loadLogo(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    if (!url.startsWith('data:')) image.crossOrigin = 'anonymous'
+    image.onload = () => resolve(image)
+    image.onerror = () => resolve(null)
+    image.src = url
+  })
+}
+
+function drawStamp(ctx: CanvasContext, status: string, x: number, y: number): void {
+  if (status !== 'paid' && status !== 'partially_paid') return
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(-0.105)
+  ctx.strokeStyle = RED
+  ctx.fillStyle = RED
+  ctx.globalAlpha = 0.84
+  ctx.lineWidth = 7
+  if (status === 'paid') {
+    ctx.beginPath()
+    ctx.arc(0, 0, 75, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(0, 0, 63, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.font = '900 43px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('PAID', 0, 1)
+    for (let i = 0; i < 26; i += 1) {
+      const angle = (i / 26) * Math.PI * 2
+      const radius = i % 2 ? 76 : 81
+      ctx.beginPath()
+      ctx.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, i % 3 === 0 ? 2.4 : 1.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else {
+    const width = 330
+    const height = 92
+    ctx.strokeRect(-width / 2, -height / 2, width, height)
+    ctx.lineWidth = 3
+    ctx.strokeRect(-width / 2 + 10, -height / 2 + 9, width - 20, height - 18)
+    ctx.font = '900 30px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('PARTIALLY PAID', 0, 1)
+    for (let i = 0; i < 36; i += 1) {
+      const edge = i % 4
+      const t = (Math.floor(i / 4) + 1) / 10
+      const px = edge < 2 ? -width / 2 + width * t : (edge === 2 ? -width / 2 : width / 2)
+      const py = edge >= 2 ? -height / 2 + height * t : (edge === 0 ? -height / 2 : height / 2)
+      ctx.beginPath()
+      ctx.arc(px, py, i % 3 === 0 ? 2.1 : 1.2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
+export async function generateInvoiceImage(doc: DocumentData, includeWatermark = true): Promise<File> {
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Image export is not supported by this browser.')
+
+  const template = templateFor(doc.template_id)
+  const accent = template.color || '#204ED8'
+  const total = calculateTotal(doc).total
+  const amountPaid = doc.type === 'invoice'
+    ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0)))
+    : 0
+  const balance = Math.max(0, total - amountPaid)
+  const items = doc.items.length ? doc.items : [{ id: 'empty', description: 'Invoice items will appear here', quantity: 1, unitPrice: 0 }]
+
+  // Estimate a tall, single-image canvas. A conservative cap avoids iOS canvas memory failures.
+  let estimatedHeight = 1420
+  for (const item of items) {
+    ctx.font = '28px Arial, sans-serif'
+    estimatedHeight += Math.max(62, wrapText(ctx, item.description, 470).length * 36 + 24)
+  }
+  estimatedHeight += Math.max(0, wrapText(ctx, doc.notes || '', 470).length - 1) * 34
+  estimatedHeight += Math.max(0, wrapText(ctx, doc.payment_method || '', 470).length - 1) * 34
+  const scale = Math.min(1, 13200 / estimatedHeight)
+  const width = Math.round(WIDTH * scale)
+  const height = Math.round(estimatedHeight * scale)
+  canvas.width = width
+  canvas.height = height
+  ctx.scale(scale, scale)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, WIDTH, estimatedHeight)
+
+  // Accent masthead adapts to the existing template family.
+  const darkHeader = ['midnight', 'prism'].includes(template.layout)
+  if (darkHeader) {
+    ctx.fillStyle = template.layout === 'midnight' ? '#142A3A' : accent
+    ctx.fillRect(0, 0, WIDTH, 285)
+    ctx.fillStyle = accent
+    ctx.fillRect(0, 275, WIDTH, 10)
+  } else {
+    ctx.fillStyle = accent
+    ctx.fillRect(0, 0, WIDTH, 16)
+  }
+
+  const logo = doc.logo_url ? await loadLogo(doc.logo_url) : null
+  let businessX = MARGIN
+  if (logo) {
+    const ratio = Math.min(150 / logo.width, 100 / logo.height)
+    const logoW = logo.width * ratio
+    const logoH = logo.height * ratio
+    ctx.drawImage(logo, MARGIN, 56, logoW, logoH)
+    businessX += logoW + 22
+  } else {
+    ctx.fillStyle = darkHeader ? 'rgba(255,255,255,.18)' : `${accent}18`
+    roundRect(ctx, MARGIN, 58, 76, 76, 16)
+    ctx.fill()
+    ctx.fillStyle = darkHeader ? '#FFFFFF' : accent
+    ctx.font = '900 28px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText((doc.from_name || 'CI').slice(0, 2).toUpperCase(), MARGIN + 38, 96)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    businessX += 98
+  }
+
+  const headerText = darkHeader ? '#FFFFFF' : '#172033'
+  const headerMuted = darkHeader ? 'rgba(255,255,255,.72)' : '#64748B'
+  ctx.fillStyle = headerText
+  ctx.font = '700 32px Arial, sans-serif'
+  ctx.fillText(doc.from_name || 'Your business', businessX, 82)
+  ctx.fillStyle = headerMuted
+  ctx.font = '22px Arial, sans-serif'
+  let businessY = 120
+  for (const line of [doc.from_address, doc.from_email, doc.from_phone].filter(Boolean)) {
+    businessY += drawWrapped(ctx, line, businessX, businessY, 490, 28)
+  }
+
+  ctx.textAlign = 'right'
+  ctx.fillStyle = darkHeader ? '#FFFFFF' : accent
+  ctx.font = '900 54px Arial, sans-serif'
+  ctx.fillText(doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', WIDTH - MARGIN, 90)
+  ctx.fillStyle = headerMuted
+  ctx.font = '22px Arial, sans-serif'
+  ctx.fillText(`NO. ${doc.doc_number}`, WIDTH - MARGIN, 135)
+  ctx.fillText(`DATE ${doc.issue_date}`, WIDTH - MARGIN, 171)
+  ctx.fillText(`DUE ${doc.due_date || 'On receipt'}`, WIDTH - MARGIN, 207)
+  ctx.textAlign = 'left'
+  if (doc.type === 'invoice') drawStamp(ctx, doc.status, WIDTH - 230, darkHeader ? 235 : 235)
+
+  let y = darkHeader ? 330 : Math.max(255, businessY + 48)
+  const colGap = 28
+  const colW = (WIDTH - MARGIN * 2 - colGap) / 2
+  const infoH = 170
+  ctx.fillStyle = '#F6F8FC'
+  roundRect(ctx, MARGIN, y, colW, infoH, 16)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  roundRect(ctx, MARGIN + colW + colGap, y, colW, infoH, 16)
+  ctx.fill()
+  if (template.id === 'housing') {
+    ctx.save()
+    ctx.globalAlpha = 0.12
+    ctx.strokeStyle = accent
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.moveTo(WIDTH - 270, y + 125)
+    ctx.lineTo(WIDTH - 180, y + 55)
+    ctx.lineTo(WIDTH - 90, y + 125)
+    ctx.lineTo(WIDTH - 90, y + 155)
+    ctx.lineTo(WIDTH - 270, y + 155)
+    ctx.closePath()
+    ctx.stroke()
+    ctx.strokeRect(WIDTH - 205, y + 118, 48, 37)
+    ctx.restore()
+  }
+  ctx.fillStyle = accent
+  ctx.font = '800 19px Arial, sans-serif'
+  ctx.fillText(doc.type === 'receipt' ? 'RECEIVED FROM' : 'BILL TO', MARGIN + 24, y + 37)
+  ctx.fillText('DOCUMENT DETAILS', MARGIN + colW + colGap + 24, y + 37)
+  ctx.fillStyle = '#172033'
+  ctx.font = '700 27px Arial, sans-serif'
+  ctx.fillText(doc.to_name || 'Client name', MARGIN + 24, y + 80)
+  ctx.fillStyle = '#64748B'
+  ctx.font = '20px Arial, sans-serif'
+  let clientY = y + 112
+  for (const line of [doc.to_email, doc.to_phone, doc.to_address].filter(Boolean)) {
+    clientY += drawWrapped(ctx, line, MARGIN + 24, clientY, colW - 48, 25)
+  }
+  ctx.fillStyle = '#475569'
+  ctx.font = '20px Arial, sans-serif'
+  const metaX = MARGIN + colW + colGap + 24
+  ctx.fillText(`Number: ${doc.doc_number}`, metaX, y + 80)
+  ctx.fillText(`Issue date: ${doc.issue_date}`, metaX, y + 112)
+  ctx.fillText(`Due date: ${doc.due_date || 'On receipt'}`, metaX, y + 144)
+  y += infoH + 48
+
+  const tableX = MARGIN
+  const tableW = WIDTH - MARGIN * 2
+  const descW = 520
+  const qtyX = tableX + 700
+  const priceX = tableX + 860
+  const amountX = tableX + tableW - 24
+  ctx.fillStyle = accent
+  roundRect(ctx, tableX, y, tableW, 62, 10)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '800 19px Arial, sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText('DESCRIPTION', tableX + 24, y + 39)
+  ctx.textAlign = 'right'
+  ctx.fillText('QTY', qtyX, y + 39)
+  ctx.fillText('UNIT PRICE', priceX, y + 39)
+  ctx.fillText('AMOUNT', amountX, y + 39)
+  y += 62
+
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index]
+    ctx.fillStyle = index % 2 === 0 ? '#F7F9FC' : '#FFFFFF'
+    ctx.fillRect(tableX, y, tableW, 86)
+    ctx.fillStyle = '#1E293B'
+    ctx.font = '24px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    const descHeight = drawWrapped(ctx, item.description, tableX + 24, y + 35, descW, 30)
+    ctx.textAlign = 'right'
+    ctx.fillText(String(item.quantity), qtyX, y + 39)
+    ctx.fillText(formatCurrency(item.unitPrice, doc.currency), priceX, y + 39)
+    ctx.font = '700 23px Arial, sans-serif'
+    ctx.fillText(formatCurrency(item.quantity * item.unitPrice, doc.currency), amountX, y + 39)
+    y += Math.max(86, descHeight + 32)
+    ctx.strokeStyle = '#E2E8F0'
+    ctx.lineWidth = 1
+    ctx.beginPath(); ctx.moveTo(tableX, y); ctx.lineTo(tableX + tableW, y); ctx.stroke()
+  }
+
+  y += 42
+  const summaryW = 460
+  const summaryX = WIDTH - MARGIN - summaryW
+  const summaryRows: Array<[string, number]> = [['Subtotal', calculateTotal(doc).subtotal]]
+  const totals = calculateTotal(doc)
+  if (totals.discount > 0) summaryRows.push(['Discount', -totals.discount])
+  if (totals.tax > 0) summaryRows.push([`Tax (${doc.tax_rate}%)`, totals.tax])
+  if ((doc.shipping || 0) > 0) summaryRows.push(['Shipping', doc.shipping || 0])
+  if (doc.type === 'invoice' && amountPaid > 0) summaryRows.push(['Amount paid', amountPaid])
+  summaryRows.forEach(([label, amount]) => {
+    ctx.fillStyle = '#64748B'
+    ctx.font = '22px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText(label, summaryX, y)
+    ctx.fillStyle = '#172033'
+    ctx.font = '700 22px Arial, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText(formatCurrency(amount, doc.currency), WIDTH - MARGIN, y)
+    y += 42
+  })
+  ctx.fillStyle = darkHeader ? '#142A3A' : accent
+  roundRect(ctx, summaryX, y, summaryW, 86, 12)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '800 21px Arial, sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText(doc.type === 'invoice' ? 'BALANCE DUE' : doc.type === 'receipt' ? 'TOTAL PAID' : 'ESTIMATED TOTAL', summaryX + 22, y + 53)
+  ctx.font = '900 26px Arial, sans-serif'
+  ctx.textAlign = 'right'
+  ctx.fillText(formatCurrency(doc.type === 'invoice' ? balance : total, doc.currency), WIDTH - MARGIN - 22, y + 53)
+  ctx.textAlign = 'left'
+  y += 142
+
+  const footerLines = [doc.payment_method ? `Payment details: ${doc.payment_method}` : '', doc.notes ? `Notes: ${doc.notes}` : ''].filter(Boolean)
+  if (footerLines.length) {
+    ctx.strokeStyle = '#E2E8F0'
+    ctx.beginPath(); ctx.moveTo(MARGIN, y); ctx.lineTo(WIDTH - MARGIN, y); ctx.stroke()
+    y += 38
+    ctx.fillStyle = '#64748B'
+    ctx.font = '20px Arial, sans-serif'
+    for (const line of footerLines) {
+      y += drawWrapped(ctx, line, MARGIN, y, WIDTH - MARGIN * 2, 28) + 14
+    }
+  }
+  if (includeWatermark) {
+    ctx.fillStyle = '#94A3B8'
+    ctx.font = '18px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('Created with ColeInvoice · coleinvoice.site', WIDTH / 2, estimatedHeight - 42)
+  }
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Could not create the invoice image. Please try again.')), 'image/png')
+  })
+  const safeName = doc.doc_number.replace(/[^a-z0-9-_]/gi, '_') || 'invoice'
+  return new File([blob], `${safeName}.png`, { type: 'image/png' })
+}
+
+export async function deliverFile(file: File, action: 'share' | 'download'): Promise<'shared' | 'downloaded'> {
+  const nav = navigator as Navigator & {
+    canShare?: (data: ShareData) => boolean
+    share?: (data: ShareData) => Promise<void>
+    standalone?: boolean
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  let canShare = false
+  if (typeof nav.share === 'function') {
+    try { canShare = !nav.canShare || nav.canShare({ files: [file] }) } catch { canShare = false }
+  }
+
+  // iOS uses the system share sheet as its most reliable Save to Files / Save Image route.
+  if (canShare && (action === 'share' || isIOS)) {
+    await nav.share?.({ files: [file], title: file.name })
+    return 'shared'
+  }
+
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name
+  link.rel = 'noopener'
+  if (isIOS) link.target = '_blank'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return 'downloaded'
+}

@@ -365,7 +365,9 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
     if (discount > 0) rows.push([doc.discount_type === 'percentage' ? `Discount (${doc.discount_value}%)` : 'Discount', -discount])
     if (tax > 0) rows.push([`Tax (${doc.tax_rate}%)`, tax])
     if ((doc.shipping ?? 0) > 0) rows.push(['Shipping', doc.shipping ?? 0])
-    if (doc.status === 'paid') rows.push(['Paid', total])
+    const amountPaid = doc.type === 'invoice' ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0))) : 0
+    if (doc.type === 'invoice' && amountPaid > 0) rows.push(['Amount paid', amountPaid])
+    else if (doc.type !== 'invoice' && doc.status === 'paid') rows.push(['Paid', total])
     const panelHeight = (rows.length + 1) * 6 + 8
     if (top + panelHeight > PAGE_H - 35) {
       pdf.addPage()
@@ -394,14 +396,14 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
       pdf.text(money(value), panelX + panelW - 4, currentY, { align: 'right' })
       currentY += 6
     })
-    const balance = doc.type === 'invoice' && doc.status === 'paid' ? 0 : total
+    const balance = doc.type === 'invoice' ? Math.max(0, total - amountPaid) : total
     const totalFill: RGB = layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
     setFill(totalFill)
     pdf.roundedRect(panelX + 2, currentY - 1, panelW - 4, 9, 1.5, 1.5, 'F')
     setText([255, 255, 255])
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(7.2)
-    const totalLabel = doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : doc.type === 'receipt' ? 'TOTAL PAID' : 'BALANCE DUE'
+    const totalLabel = doc.type === 'invoice' || doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : 'TOTAL PAID'
     pdf.text(totalLabel, panelX + 5, currentY + 4.8)
     pdf.text(money(balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
     return currentY + 13
@@ -478,17 +480,48 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
   y = drawItems(y)
   y = drawTotals(y + 1)
 
-  if (doc.status === 'paid' && doc.paid_stamp !== false) {
-    if (y + 12 > PAGE_H - 20) {
-      pdf.addPage()
-      y = MARGIN
+  if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
+    if (y + 30 > PAGE_H - 18) { pdf.addPage(); y = MARGIN }
+    const stampColor: RGB = [180, 35, 24]
+    setDraw(stampColor)
+    setFill(stampColor)
+    setText(stampColor)
+    pdf.setLineWidth(0.8)
+    if (doc.status === 'paid') {
+      const cx = MARGIN + 14
+      const cy = y + 12
+      pdf.circle(cx, cy, 10, 'S')
+      pdf.setLineWidth(0.45)
+      pdf.circle(cx, cy, 8.4, 'S')
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(8)
+      pdf.text('PAID', cx, cy + 2.5, { align: 'center' })
+      for (let i = 0; i < 16; i += 1) {
+        const angle = (i / 16) * Math.PI * 2
+        pdf.circle(cx + Math.cos(angle) * 10.6, cy + Math.sin(angle) * 10.6, 0.25, 'F')
+      }
+      y += 27
+    } else {
+      const stampW = 52
+      const stampH = 12
+      pdf.roundedRect(MARGIN, y, stampW, stampH, 1, 1, 'S')
+      pdf.setLineWidth(0.45)
+      pdf.roundedRect(MARGIN + 1.2, y + 1.1, stampW - 2.4, stampH - 2.2, 0.6, 0.6, 'S')
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(7.4)
+      pdf.text('PARTIALLY PAID', MARGIN + stampW / 2, y + 7.7, { align: 'center' })
+      for (let i = 0; i < 24; i += 1) {
+        const x = MARGIN + 1 + (i % 12) * 4.4
+        const edgeY = i < 12 ? y - 0.5 : y + stampH + 0.5
+        pdf.circle(x, edgeY, 0.18, 'F')
+      }
+      y += 18
     }
-    setDraw([22, 125, 87])
-    setText([22, 125, 87])
-    pdf.setLineWidth(1)
+  } else if (doc.type !== 'invoice' && doc.status === 'paid' && doc.paid_stamp !== false) {
+    if (y + 12 > PAGE_H - 20) { pdf.addPage(); y = MARGIN }
+    setDraw([22, 125, 87]); setText([22, 125, 87]); pdf.setLineWidth(1)
     pdf.roundedRect(MARGIN, y, 25, 9, 1.5, 1.5, 'S')
-    pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(9)
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9)
     pdf.text('PAID', MARGIN + 12.5, y + 6.2, { align: 'center' })
     y += 14
   }

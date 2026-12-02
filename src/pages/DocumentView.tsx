@@ -1,23 +1,293 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Crown, Download, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Crown, Download, FileImage, FileText, MoreHorizontal, Pencil, Share2, SlidersHorizontal, ZoomIn, Wallet, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { recordPdfDownload, getSubscriptionStatus } from '../lib/subscription'
+import { getPdfDownloadStatus, getSubscriptionStatus, recordPdfDownload, type PdfDownloadStatus } from '../lib/subscription'
 import { generatePDF } from '../lib/pdf'
+import { generateInvoiceImage, deliverFile } from '../lib/image'
 import { calculateTotal, formatCurrency, generateDocNumber } from '../lib/calculations'
-import type { DocumentData } from '../lib/types'
+import type { DocumentData, InvoicePayment } from '../lib/types'
 import { InvoicePreview } from '../components/InvoicePreview'
-import { ScreenHeader, Sheet, Notice } from '../components/WorkspaceUI'
+import { ScreenHeader, Sheet, Notice, Field } from '../components/WorkspaceUI'
 import { templateFor } from '../lib/templates'
-export default function DocumentView(){const {id}=useParams();const {user}=useAuth();const navigate=useNavigate();const [doc,setDoc]=useState<DocumentData|null>(null),[loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[sheet,setSheet]=useState(''),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(false)
- useEffect(()=>{let active=true;if(!user||!id)return;supabase.from('documents').select('*').eq('id',id).eq('user_id',user.id).single().then(({data,error})=>{if(!active)return;if(error)setNotice(error.message);else setDoc(data as DocumentData);setLoading(false)});return()=>{active=false}},[id,user?.id])
- async function exportFile(share=false){if(!doc||busy)return;setBusy(true);setNotice('');try{const sub=await getSubscriptionStatus();if(templateFor(doc.template_id).premium&&!sub.is_premium)throw new Error('Renew Premium or choose a free template before exporting.');const pdf=generatePDF(doc,!sub.is_premium,window.location.origin);const file=new File([pdf.output('blob')],`${doc.doc_number}.pdf`,{type:'application/pdf'});const result=await recordPdfDownload();if(!result?.allowed)throw new Error('PDF export unavailable or monthly limit reached.');if(result.needs_watermark===sub.is_premium)throw new Error('Your plan changed. Please retry.');if(share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:doc.doc_number})}else{pdf.save(file.name);if(share)setNotice('PDF downloaded. Attach it to your email or messaging app.')}}catch(e){if((e as Error).name!=='AbortError')setNotice((e as Error).message||'Export failed.')}finally{setBusy(false)}}
- async function status(s:string){if(!doc||!user)return;const {error}=await supabase.from('documents').update({status:s,updated_at:new Date().toISOString()}).eq('id',doc.id).eq('user_id',user.id);if(error)setNotice(error.message);else setDoc({...doc,status:s});setSheet('')}
- async function duplicate(){if(!doc||!user||busy)return;setBusy(true);const {id:_id,user_id:_uid,created_at:_c,updated_at:_u,...draft}=doc;const {data,error}=await supabase.from('documents').insert({...draft,doc_number:generateDocNumber(doc.type),status:'draft'}).select('id').single();setBusy(false);if(error)setNotice(error.message);else navigate(`/documents/${data.id}/edit`)}
- async function remove(){if(!doc||!user||!window.confirm('Permanently delete this document?'))return;const {error}=await supabase.from('documents').delete().eq('id',doc.id).eq('user_id',user.id);if(error)setNotice(error.message);else navigate('/documents')}
- if(loading)return <p className="p-16 text-center">Loading document…</p>;if(!doc)return <div className="p-8"><Notice>{notice||'Document not found'}</Notice><Link to="/documents" className="btn-secondary mt-4">Back to documents</Link></div>
- const title=doc.type[0].toUpperCase()+doc.type.slice(1),total=calculateTotal(doc).total
- return <div className="mx-auto max-w-5xl px-4 pb-5"><ScreenHeader title={doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={()=>setZoom(v=>!v)}><ZoomIn size={21}/></button></>}/><div className={`grid gap-5 ${zoom?'':'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}><div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div><div className="space-y-3">{notice&&<Notice>{notice}</Notice>}<section className="workspace-card p-5"><div className="flex items-center justify-between gap-2"><span className="text-sm text-slate-500">{doc.due_date?`Due ${doc.due_date}`:'Due on receipt'}</span><button className="rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold capitalize text-brand-700" onClick={()=>setSheet('status')}>{doc.status} ▾</button></div><p className="mt-3 text-3xl font-extrabold">{formatCurrency(total,doc.currency)}</p><p className="mt-2 font-semibold">{doc.to_name||'No client'}</p><p className="mt-2 text-xs text-slate-500">Delivery status is not tracked by the app.</p><button disabled={busy} className="btn-primary mt-5 w-full" onClick={()=>setSheet('send')}><Send size={20}/> Send {title}</button><div className="mt-6 grid grid-cols-5 gap-1"><Action icon={<Download size={20}/>} label="Download" onClick={()=>void exportFile()}/><Action icon={<Share2 size={20}/>} label="Share" onClick={()=>void exportFile(true)}/><Link className="doc-action" to={`/documents/${id}/edit`}><span><Pencil size={20}/></span>Edit</Link><Link className="doc-action" to={`/documents/${id}/edit?panel=templates`}><span><SlidersHorizontal size={20}/></span>Customize</Link><Action icon={<MoreHorizontal size={20}/>} label="More" onClick={()=>setSheet('more')}/></div></section></div></div>{sheet&&<Sheet title={sheet==='status'?'Payment status':sheet==='send'?`Send ${title}`:'Document actions'} onClose={()=>setSheet('')}>{sheet==='status'&&<div className="space-y-2">{['draft','unpaid','paid'].map(s=><button key={s} className="btn-secondary w-full capitalize" onClick={()=>void status(s)}>{s}</button>)}</div>}{sheet==='send'&&<div className="space-y-3"><p className="text-sm text-slate-600">Share the PDF directly through a supported device, or download it and attach it to your email. Sending is not automatic.</p><button disabled={busy} className="btn-primary w-full" onClick={()=>void exportFile(true)}>Share PDF</button><button disabled={busy} className="btn-secondary w-full" onClick={()=>void exportFile()}>Download PDF</button>{doc.to_email&&<a className="btn-secondary w-full" href={`mailto:${encodeURIComponent(doc.to_email)}?subject=${encodeURIComponent(`${title} ${doc.doc_number}`)}&body=${encodeURIComponent('Please find the document attached. Attach the downloaded PDF before sending.')}`}>Open email composer</a>}</div>}{sheet==='more'&&<div className="space-y-3"><button disabled={busy} className="btn-secondary w-full" onClick={duplicate}>Duplicate document</button><button className="btn-danger w-full" onClick={remove}>Delete document</button></div>}</Sheet>}</div>
+
+type SheetName = 'status' | 'share' | 'download' | 'payment' | 'more' | ''
+const today = () => new Date().toISOString().slice(0, 10)
+
+export default function DocumentView() {
+  const { id } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [doc, setDoc] = useState<DocumentData | null>(null)
+  const [payments, setPayments] = useState<InvoicePayment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState('')
+  const [sheet, setSheet] = useState<SheetName>('')
+  const [busy, setBusy] = useState(false)
+  const [zoom, setZoom] = useState(false)
+  const [pdfUsage, setPdfUsage] = useState<PdfDownloadStatus | null>(null)
+  const [usageLoading, setUsageLoading] = useState(false)
+  const [usageError, setUsageError] = useState('')
+  const [paymentAmount, setPaymentAmount] = useState('')
+  const [paymentDate, setPaymentDate] = useState(today())
+  const [paymentMethod, setPaymentMethod] = useState('')
+  const [paymentReference, setPaymentReference] = useState('')
+  const [paymentNotes, setPaymentNotes] = useState('')
+
+  const refreshDocument = useCallback(async () => {
+    if (!user || !id) return
+    const { data, error } = await supabase.from('documents').select('*').eq('id', id).eq('user_id', user.id).single()
+    if (error) throw error
+    const nextDoc = data as DocumentData
+    setDoc(nextDoc)
+    if (nextDoc.type === 'invoice') {
+      const result = await supabase.from('invoice_payments').select('*').eq('document_id', id).eq('user_id', user.id).order('paid_at', { ascending: false })
+      if (result.error) throw result.error
+      setPayments((result.data || []) as InvoicePayment[])
+    } else setPayments([])
+  }, [id, user?.id])
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    refreshDocument().catch(error => { if (active) setNotice(error instanceof Error ? error.message : 'Unable to load this document.') }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [refreshDocument])
+
+  const refreshPdfUsage = useCallback(async () => {
+    setUsageError('')
+    try {
+      const usage = await getPdfDownloadStatus()
+      setPdfUsage(usage)
+      return usage
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not check your monthly PDF limit.'
+      setUsageError(message)
+      setPdfUsage(null)
+      throw error
+    }
+  }, [])
+
+  async function openExportSheet(kind: 'share' | 'download') {
+    setSheet(kind)
+    setPdfUsage(null)
+    setUsageLoading(true)
+    try { await refreshPdfUsage() }
+    catch { /* The PDF action remains disabled until its limit can be verified. */ }
+    finally { setUsageLoading(false) }
+  }
+
+  async function exportImage(action: 'share' | 'download') {
+    if (!doc || busy) return
+    setBusy(true)
+    setNotice('')
+    try {
+      const subscription = await getSubscriptionStatus()
+      if (templateFor(doc.template_id).premium && !subscription.is_premium) {
+        throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
+      }
+      const file = await generateInvoiceImage(doc, !subscription.is_premium)
+      const result = await deliverFile(file, action)
+      setSheet('')
+      if (action === 'share' && result === 'downloaded') setNotice('Image created and downloaded. Sharing is not available in this browser.')
+      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the PNG to Photos.')
+      else if (action === 'download') setNotice('Invoice image downloaded successfully.')
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Image export failed.')
+    } finally { setBusy(false) }
+  }
+
+  async function exportPdf(action: 'share' | 'download') {
+    if (!doc || busy) return
+    setBusy(true)
+    setNotice('')
+    try {
+      const subscription = await getSubscriptionStatus()
+      if (templateFor(doc.template_id).premium && !subscription.is_premium) {
+        throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
+      }
+      const pdf = generatePDF(doc, !subscription.is_premium, window.location.origin)
+      const file = new File([pdf.output('blob')], `${doc.doc_number}.pdf`, { type: 'application/pdf' })
+      const result = await recordPdfDownload()
+      if (!result) throw new Error('Could not verify your PDF allowance. Check your connection and try again.')
+      if (!result.allowed) {
+        await refreshPdfUsage().catch(() => undefined)
+        throw new Error('Your monthly PDF limit has been reached. Image downloads and sharing are still unlimited.')
+      }
+      if (result.needs_watermark === subscription.is_premium) throw new Error('Your plan status changed. Please retry the PDF export.')
+      const delivery = await deliverFile(file, action)
+      await refreshPdfUsage().catch(() => undefined)
+      setSheet('')
+      if (action === 'share' && delivery === 'downloaded') setNotice('PDF downloaded. Sharing is not available in this browser.')
+      else if (action === 'download' && delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.')
+      else if (action === 'download') setNotice('PDF downloaded successfully.')
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'PDF export failed.')
+    } finally { setBusy(false) }
+  }
+
+  async function updateStatus(status: string) {
+    if (!doc || !user) return
+    if (doc.type === 'invoice' && Number(doc.amount_paid || 0) > 0) {
+      setNotice('Invoice payment status is controlled by the recorded payments.')
+      setSheet('')
+      return
+    }
+    if (doc.type === 'invoice' && (status === 'paid' || status === 'partially_paid')) {
+      setNotice('Record a payment to update an invoice to Partially Paid or Paid.')
+      setSheet('')
+      return
+    }
+    const { error } = await supabase.from('documents').update({ status, updated_at: new Date().toISOString() }).eq('id', doc.id).eq('user_id', user.id)
+    if (error) setNotice(error.message)
+    else setDoc({ ...doc, status })
+    setSheet('')
+  }
+
+  async function recordPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!doc || !user || busy) return
+    const total = calculateTotal(doc).total
+    const paid = Number(doc.amount_paid || 0)
+    const balance = Math.max(0, total - paid)
+    const amount = Math.round(Number(paymentAmount) * 100) / 100
+    if (!Number.isFinite(amount) || amount <= 0) { setNotice('Enter a payment amount greater than zero.'); return }
+    if (amount > balance + 0.001) { setNotice(`The payment cannot exceed the remaining balance of ${formatCurrency(balance, doc.currency)}.`); return }
+    setBusy(true)
+    setNotice('')
+    try {
+      const paidAt = new Date(`${paymentDate}T12:00:00`).toISOString()
+      const { data, error } = await supabase.rpc('record_invoice_payment', {
+        p_document_id: doc.id,
+        p_amount: amount,
+        p_paid_at: paidAt,
+        p_method: paymentMethod.trim() || null,
+        p_reference: paymentReference.trim() || null,
+        p_notes: paymentNotes.trim() || null,
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(String(data.error))
+      await refreshDocument()
+      setPaymentAmount('')
+      setPaymentDate(today())
+      setPaymentMethod('')
+      setPaymentReference('')
+      setPaymentNotes('')
+      setSheet('')
+      setNotice(`Payment recorded. Invoice status is now ${String(data?.status || 'updated').replace('_', ' ')}.`)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not record this payment.')
+    } finally { setBusy(false) }
+  }
+
+  async function duplicate() {
+    if (!doc || !user || busy) return
+    setBusy(true)
+    const { id: _id, user_id: _uid, created_at: _created, updated_at: _updated, amount_paid: _amountPaid, ...draft } = doc
+    const { data, error } = await supabase.from('documents').insert({ ...draft, doc_number: generateDocNumber(doc.type), status: 'draft', amount_paid: 0 }).select('id').single()
+    setBusy(false)
+    if (error) setNotice(error.message)
+    else navigate(`/documents/${data.id}/edit`)
+  }
+
+  async function remove() {
+    if (!doc || !user || !window.confirm('Permanently delete this document?')) return
+    const { error } = await supabase.from('documents').delete().eq('id', doc.id).eq('user_id', user.id)
+    if (error) setNotice(error.message)
+    else navigate('/documents')
+  }
+
+  if (loading) return <p className="p-16 text-center">Loading document…</p>
+  if (!doc) return <div className="p-8"><Notice>{notice || 'Document not found'}</Notice><Link to="/documents" className="btn-secondary mt-4">Back to documents</Link></div>
+
+  const title = doc.type[0].toUpperCase() + doc.type.slice(1)
+  const totals = calculateTotal(doc)
+  const total = totals.total
+  const amountPaid = doc.type === 'invoice' ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0))) : 0
+  const balance = Math.max(0, total - amountPaid)
+  const isInvoice = doc.type === 'invoice'
+  const hasRecordedPayment = amountPaid > 0
+  const pdfDisabled = usageLoading || !pdfUsage || !pdfUsage.allowed
+  const statusLabel = doc.status.replace(/_/g, ' ')
+
+  return <div className="mx-auto max-w-5xl px-4 pb-5">
+    <ScreenHeader title={doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
+    <div className={`grid gap-5 ${zoom ? '' : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}>
+      <div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
+      <div className="space-y-3">
+        {notice && <Notice>{notice}</Notice>}
+        <section className="workspace-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm text-slate-500">{doc.due_date ? `Due ${doc.due_date}` : 'Due on receipt'}</span>
+            <button className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${doc.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : doc.status === 'partially_paid' ? 'bg-amber-50 text-amber-800' : doc.status === 'unpaid' ? 'bg-rose-50 text-rose-700' : 'bg-brand-50 text-brand-700'}`} onClick={() => setSheet('status')}>{statusLabel} ▾</button>
+          </div>
+          <p className="mt-3 text-3xl font-extrabold">{formatCurrency(total, doc.currency)}</p>
+          <p className="mt-2 font-semibold">{doc.to_name || 'No client'}</p>
+          {isInvoice && <div className="mt-4 rounded-xl bg-slate-50 p-4">
+            <div className="flex items-center justify-between text-sm"><span className="text-slate-500">Amount paid</span><strong className="text-emerald-700">{formatCurrency(amountPaid, doc.currency)}</strong></div>
+            <div className="mt-2 flex items-center justify-between text-sm"><span className="text-slate-500">Balance remaining</span><strong>{formatCurrency(balance, doc.currency)}</strong></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${total > 0 ? Math.min(100, amountPaid / total * 100) : 0}%` }}/></div>
+            {doc.status !== 'draft' && balance > 0 && <button disabled={busy} className="btn-primary mt-4 w-full" onClick={() => setSheet('payment')}><Wallet size={18}/> Record payment</button>}
+            {doc.status === 'paid' && <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700"><CheckCircle2 size={15}/> Fully paid</p>}
+          </div>}
+          <p className="mt-3 text-xs text-slate-500">Delivery status is not tracked by the app.</p>
+          <button disabled={busy} className="btn-primary mt-5 w-full" onClick={() => void openExportSheet('share')}><Share2 size={19}/> Share {title}</button>
+          <div className="mt-6 grid grid-cols-5 gap-1">
+            <Action icon={<Download size={20}/>} label="Download" onClick={() => void openExportSheet('download')}/>
+            <Action icon={<Share2 size={20}/>} label="Share" onClick={() => void openExportSheet('share')}/>
+            <Link className="doc-action" to={`/documents/${id}/edit`}><span><Pencil size={20}/></span>Edit</Link>
+            <Link className="doc-action" to={`/documents/${id}/edit?panel=templates`}><span><SlidersHorizontal size={20}/></span>Customize</Link>
+            <Action icon={<MoreHorizontal size={20}/>} label="More" onClick={() => setSheet('more')}/>
+          </div>
+        </section>
+
+        {isInvoice && <section className="workspace-card p-5">
+          <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Payment history</h2><span className="text-xs text-slate-500">{payments.length} {payments.length === 1 ? 'payment' : 'payments'}</span></div>
+          {payments.length ? <div className="mt-3 divide-y divide-slate-100">{payments.map(payment => <div key={payment.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-semibold">{formatCurrency(Number(payment.amount), doc.currency)}</p><p className="mt-1 text-xs text-slate-500">{new Date(payment.paid_at).toLocaleDateString()} {payment.method ? `· ${payment.method}` : ''}</p>{payment.reference && <p className="mt-1 truncate text-xs text-slate-400">Ref: {payment.reference}</p>}</div><span className="text-xs font-semibold text-emerald-700">Received</span></div>)}</div> : <p className="mt-3 text-sm text-slate-500">{doc.status === 'paid' && amountPaid > 0 ? 'This invoice was already marked Paid before payment history was added. New payment records will appear here.' : 'No payments have been recorded yet.'}</p>}
+        </section>}
+      </div>
+    </div>
+
+    {sheet === 'status' && <Sheet title="Payment status" onClose={() => setSheet('')}>
+      {isInvoice ? <div className="space-y-3"><p className="text-sm text-slate-600">Invoice payment status is updated automatically from the payments you record.</p>{hasRecordedPayment ? <div className="rounded-xl bg-slate-50 p-4"><p className="font-bold capitalize">{statusLabel}</p><p className="mt-1 text-sm text-slate-500">{formatCurrency(amountPaid, doc.currency)} received of {formatCurrency(total, doc.currency)}.</p></div> : <div className="space-y-2">{['draft', 'unpaid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}</div> : <div className="space-y-2">{['draft', 'unpaid', 'paid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}
+    </Sheet>}
+
+    {(sheet === 'share' || sheet === 'download') && <Sheet title={sheet === 'share' ? 'Share document' : 'Download document'} onClose={() => setSheet('')}>
+      <div className="space-y-3">
+        <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void exportImage(sheet === 'share' ? 'share' : 'download')}>
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-600"><FileImage size={22}/></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as Image' : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality PNG · Unlimited</span></span>
+          <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
+        </button>
+
+        <button disabled={busy || pdfDisabled} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${pdfDisabled ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 grayscale' : 'border-slate-200 bg-white hover:bg-slate-50'}`} onClick={() => void exportPdf(sheet === 'share' ? 'share' : 'download')}>
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-600"><FileText size={22}/></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as PDF' : 'Download as PDF'}</strong><span className="mt-1 block text-xs">{usageLoading ? 'Checking monthly PDF allowance…' : pdfUsage?.is_premium ? 'Premium · Unlimited PDF exports' : pdfUsage ? `${pdfUsage.used} of ${pdfUsage.limit} PDF exports used this month` : 'Could not verify your PDF allowance'}</span></span>
+          {pdfUsage?.is_premium ? <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span> : <span className="text-xs font-bold">{pdfUsage ? `${pdfUsage.remaining} left` : '—'}</span>}
+        </button>
+        {usageError && <Notice>{usageError}</Notice>}
+        {pdfUsage && !pdfUsage.is_premium && pdfUsage.remaining <= 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Monthly PDF limit reached.</strong><p className="mt-1">Your {pdfUsage.limit} monthly PDF exports have been used. Image downloads and sharing remain unlimited.</p><Link to="/pricing" onClick={() => setSheet('')} className="mt-2 inline-flex font-bold underline">Explore Premium</Link></div>}
+        <p className="text-xs leading-5 text-slate-500">On iPhone, the system share sheet opens for file saving. Choose Save Image for PNG files or Save to Files for PDFs.</p>
+      </div>
+    </Sheet>}
+
+    {sheet === 'payment' && <Sheet title="Record invoice payment" onClose={() => setSheet('')}>
+      <form className="space-y-4" onSubmit={event => void recordPayment(event)}>
+        <div className="rounded-xl bg-slate-50 p-3 text-sm"><div className="flex justify-between"><span className="text-slate-500">Invoice total</span><strong>{formatCurrency(total, doc.currency)}</strong></div><div className="mt-2 flex justify-between"><span className="text-slate-500">Already paid</span><strong className="text-emerald-700">{formatCurrency(amountPaid, doc.currency)}</strong></div><div className="mt-2 flex justify-between"><span className="text-slate-500">Balance due</span><strong>{formatCurrency(balance, doc.currency)}</strong></div></div>
+        <Field label="Amount received"><input required autoFocus className="input-field" type="number" min="0.01" max={balance} step="0.01" inputMode="decimal" placeholder="Enter amount received" value={paymentAmount} onChange={event => setPaymentAmount(event.target.value)}/></Field>
+        <Field label="Payment date"><input required className="input-field" type="date" value={paymentDate} onChange={event => setPaymentDate(event.target.value)}/></Field>
+        <Field label="Payment method (optional)"><input className="input-field" placeholder="Bank transfer, cash, POS…" value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}/></Field>
+        <Field label="Reference (optional)"><input className="input-field" placeholder="Transaction reference" value={paymentReference} onChange={event => setPaymentReference(event.target.value)}/></Field>
+        <Field label="Notes (optional)"><textarea className="input-field min-h-20" placeholder="Additional payment details" value={paymentNotes} onChange={event => setPaymentNotes(event.target.value)}/></Field>
+        <button type="submit" disabled={busy || !paymentAmount || Number(paymentAmount) <= 0 || Number(paymentAmount) > balance} className="btn-primary w-full">{busy ? 'Recording payment…' : 'Record payment'}</button>
+      </form>
+    </Sheet>}
+
+    {sheet === 'more' && <Sheet title="Document actions" onClose={() => setSheet('')}><div className="space-y-3"><button disabled={busy} className="btn-secondary w-full" onClick={() => void duplicate()}>Duplicate document</button><button className="btn-danger w-full" onClick={() => void remove()}>Delete document</button></div></Sheet>}
+  </div>
 }
-function Action({icon,label,onClick}:{icon:React.ReactNode;label:string;onClick:()=>void}){return <button className="doc-action" onClick={onClick}><span>{icon}</span>{label}</button>}
+
+function Action({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  return <button type="button" className="doc-action" onClick={onClick}><span>{icon}</span>{label}</button>
+}

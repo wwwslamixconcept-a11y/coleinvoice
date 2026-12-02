@@ -147,6 +147,7 @@ export default function Dashboard() {
                     <p className="text-sm text-slate-500 truncate">
                       {doc.to_name || 'No customer'} · {doc.type}
                     </p>
+                    <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${doc.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : doc.status === 'partially_paid' ? 'bg-amber-50 text-amber-800' : doc.status === 'unpaid' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-500'}`}>{doc.status.replace(/_/g, ' ')}</span>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-slate-500">

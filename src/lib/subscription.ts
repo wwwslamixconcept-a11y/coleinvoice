@@ -16,6 +16,20 @@ export async function getSubscriptionStatus(): Promise<SubscriptionInfo> {
   return data as SubscriptionInfo
 }
 
+export interface PdfDownloadStatus {
+  allowed: boolean
+  used: number
+  limit: number
+  remaining: number
+  is_premium: boolean
+}
+
+export async function getPdfDownloadStatus(): Promise<PdfDownloadStatus> {
+  const { data, error } = await supabase.rpc('get_pdf_download_status')
+  if (error) throw error
+  return data as PdfDownloadStatus
+}
+
 export async function recordPdfDownload(): Promise<{
   allowed: boolean
   needs_watermark: boolean

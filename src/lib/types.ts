@@ -38,10 +38,23 @@ export interface DocumentData {
   shipping?: number
   payment_method?: string
   paid_stamp?: boolean
+  amount_paid?: number
   notes: string
   status: string
   created_at: string
   updated_at: string
+}
+
+export interface InvoicePayment {
+  id: string
+  document_id: string
+  user_id: string
+  amount: number
+  paid_at: string
+  method: string | null
+  reference: string | null
+  notes: string | null
+  created_at: string
 }
 
 export interface Customer {

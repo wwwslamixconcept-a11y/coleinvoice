@@ -14,7 +14,6 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<{ error: string | null }>
   refreshProfile: () => Promise<void>
 }
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -24,62 +23,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const loadProfile = useCallback(async (userId: string, email: string) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle()
-    if (error) {
-      console.error('Error loading profile:', error)
-      return
-    }
-    if (data) {
-      setProfile(data as UserProfile)
-    } else {
-      // Profile should be created by trigger, but create as fallback
-      const { data: newProfile, error: insertError } = await supabase
-        .from('profiles')
-        .insert({ id: userId, email })
-        .select('*')
-        .maybeSingle()
-      if (!insertError && newProfile) {
-        setProfile(newProfile as UserProfile)
-      }
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+    if (error) { console.error('Error loading profile:', error); return }
+    if (data) setProfile(data as UserProfile)
+    else {
+      const { data: created, error: insertError } = await supabase.from('profiles')
+        .insert({ id: userId, email }).select('*').maybeSingle()
+      if (!insertError && created) setProfile(created as UserProfile)
     }
   }, [])
 
   useEffect(() => {
     let cancelled = false
-
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (cancelled) return
-      setSession(session)
-      setUser(session?.user ?? null)
-      if (session?.user) {
-        loadProfile(session.user.id, session.user.email ?? '').finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-      } else {
-        setLoading(false)
-      }
+      setSession(session); setUser(session?.user ?? null)
+      if (session?.user) loadProfile(session.user.id, session.user.email ?? '')
+        .finally(() => { if (!cancelled) setLoading(false) })
+      else setLoading(false)
     })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (cancelled) return
-      setSession(session)
-      setUser(session?.user ?? null)
-      if (session?.user) {
-        loadProfile(session.user.id, session.user.email ?? '')
-      } else {
-        setProfile(null)
-      }
+      setSession(session); setUser(session?.user ?? null)
+      if (session?.user) queueMicrotask(() => {
+        if (!cancelled) void loadProfile(session.user.id, session.user.email ?? '')
+      })
+      else setProfile(null)
       setLoading(false)
     })
-
-    return () => {
-      cancelled = true
-      subscription.unsubscribe()
-    }
+    return () => { cancelled = true; subscription.unsubscribe() }
   }, [loadProfile])
 
   const refreshProfile = useCallback(async () => {
@@ -88,47 +60,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
     const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName } },
+      email, password, options: { data: { full_name: fullName } },
     })
     if (error) return { error: error.message }
     if (!data.user) return { error: 'Registration failed. Please try again.' }
+
+    if (data.session) {
+      const { error: emailError } = await supabase.functions.invoke('send-signup-emails')
+      if (emailError) console.error('Signup notification email failed:', emailError.message)
+    }
     return { error: null, needsConfirmation: !data.session }
   }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) return { error: error.message }
-    return { error: null }
+    return error ? { error: error.message } : { error: null }
   }, [])
-
-  const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
-    setProfile(null)
-  }, [])
-
+  const signOut = useCallback(async () => { await supabase.auth.signOut(); setProfile(null) }, [])
   const resetPassword = useCallback(async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {redirectTo: window.location.origin + '/update-password'})
-    if (error) return { error: error.message }
-    return { error: null }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/update-password',
+    })
+    return error ? { error: error.message } : { error: null }
   }, [])
 
-  const value: AuthContextType = {
-    session,
-    user,
-    profile,
-    loading,
-    signUp,
-    signIn,
-    signOut,
-    resetPassword,
-    refreshProfile,
-  }
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{
+    session, user, profile, loading, signUp, signIn, signOut, resetPassword, refreshProfile,
+  }}>{children}</AuthContext.Provider>
 }
-
 export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) throw new Error('useAuth must be used within AuthProvider')

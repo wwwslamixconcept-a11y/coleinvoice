@@ -1,31 +1,49 @@
-# ColeInvoice Template Showcase — replacement package
+COLEINVOICE — PREMIUM TEMPLATE EXPANSION
 
-## What this update does
-- Replaces the existing homepage at `src/pages/Home.tsx`.
-- Uses the existing `TEMPLATES` array from `src/lib/templates.ts`.
-- Uses the existing `InvoicePreview` component and all eight real invoice layouts.
-- Shows the actual `premium` property from each template:
-  - `FREE` when `premium: false`
-  - `PAID · PREMIUM` when `premium: true`
-- Automatically advances every 3.8 seconds and loops back to the first template.
-- Pauses while hovered or keyboard-focused.
-- Includes previous/next controls and clickable indicators.
-- Includes responsive styling directly in the Home component; no separate CSS import or dependency is required.
-- Preserves the existing homepage hero, signup/pricing links, install prompt, feature section, and final CTA.
+This is a coordinated source update for the existing ColeInvoice project.
 
-## Installation
-1. Extract this ZIP into the root of your existing ColeInvoice project (the folder containing `package.json`).
-2. Allow it to replace `src/pages/Home.tsx`.
-3. Do not replace any other existing files.
-4. Open a terminal in the project root and run:
-   `npm run build`
+NEW PREMIUM TEMPLATES
+1. Pink
+2. Red
+3. Black
+4. Pure Gold — White & Gold
+5. Pure Gold — Black & Gold
+6. Home & Property (general housing/property services)
+
+WHAT CHANGES
+- Adds all six premium options to the shared template registry.
+- All six are marked premium, so the existing premium access checks lock them for free accounts and unlock them for active premium accounts.
+- Adds Luxury and Housing categories to the template gallery.
+- Adds six distinct invoice preview designs.
+- Adds a large diagonal FREE or PAID stamp to the homepage showcase only.
+- The stamp is not passed into the document editor preview or PDF generation.
+- The homepage animation now rotates through the complete template registry and loops continuously.
+- Updates the homepage copy to explain that customers can create professional invoices in minutes using ready-made templates.
+- Adds the requested footer line: “A productive app made for all businesses by Slamix Cole.”
+
+FILES INCLUDED
+- src/lib/templates.ts
+- src/components/InvoicePreview.tsx
+- src/components/InvoicePreviewBase.tsx
+- src/components/PremiumInvoicePreview.tsx
+- src/components/TemplateGallery.tsx
+- src/pages/Home.tsx
+- src/components/Footer.tsx
+
+INSTALLATION
+1. Download and extract this ZIP into the root of your existing ColeInvoice project — the folder containing package.json.
+2. Allow the files to merge into the existing src folders.
+3. The existing InvoicePreview.tsx is replaced by a small dispatcher. Its previous implementation is preserved as InvoicePreviewBase.tsx.
+4. Run: npm run build
 5. If the build succeeds, open GitHub Desktop.
-6. Confirm `src/pages/Home.tsx` appears under Changes as **Modified**.
-7. Commit and push to `main`; Vercel should deploy the update.
+6. Review the changed files, commit, and push to main.
+7. Wait for Vercel to deploy, then test the homepage and template gallery.
 
-## Important
-- No SQL changes.
-- No Supabase changes.
+NO SQL / BACKEND CHANGES
+- No SQL migration.
+- No Supabase settings or Edge Function changes.
 - No Resend changes.
-- No new npm packages.
-- Existing template definitions and premium classifications are not modified.
+- No new npm dependencies.
+
+PDF NOTE
+The new templates use the existing PDF layout families (Aurora, Prism, Midnight and Blueprint) with their own accent colours. The housing PDF keeps the clean Blueprint-style structure; the decorative house illustration is used in the on-screen invoice preview. The FREE/PAID showcase stamp is never added to customer documents or PDFs.

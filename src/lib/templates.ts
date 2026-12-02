@@ -71,11 +71,65 @@ export const TEMPLATES = [
     category: 'Professional',
     layout: 'corporate',
   },
+  {
+    id: 'pink',
+    name: 'Pink',
+    description: 'A soft rose finish with refined panels and elegant spacing.',
+    color: '#D9467A',
+    premium: true,
+    category: 'Creative',
+    layout: 'aurora',
+  },
+  {
+    id: 'red',
+    name: 'Red',
+    description: 'A bold red statement design for confident, high-impact businesses.',
+    color: '#C62835',
+    premium: true,
+    category: 'Creative',
+    layout: 'prism',
+  },
+  {
+    id: 'black',
+    name: 'Black',
+    description: 'A sharp black executive design with clean monochrome detailing.',
+    color: '#171717',
+    premium: true,
+    category: 'Professional',
+    layout: 'midnight',
+  },
+  {
+    id: 'gold-white',
+    name: 'Pure Gold · White & Gold',
+    description: 'An ivory-white canvas finished with elegant gold detailing.',
+    color: '#B58B3A',
+    premium: true,
+    category: 'Luxury',
+    layout: 'aurora',
+  },
+  {
+    id: 'gold-black',
+    name: 'Pure Gold · Black & Gold',
+    description: 'A dramatic black header with rich gold accents and fine lines.',
+    color: '#C6A04B',
+    premium: true,
+    category: 'Luxury',
+    layout: 'midnight',
+  },
+  {
+    id: 'housing',
+    name: 'Home & Property',
+    description: 'An architectural housing design for property, rent and home services.',
+    color: '#527A73',
+    premium: true,
+    category: 'Housing',
+    layout: 'blueprint',
+  },
 ] as const
 
 export type TemplateId = (typeof TEMPLATES)[number]['id']
 export type TemplateLayout = (typeof TEMPLATES)[number]['layout']
-export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative'
+export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing'
 
 export function templateFor(id?: string) {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]

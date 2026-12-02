@@ -7,7 +7,7 @@ import { InvoicePreview } from './InvoicePreview'
 import { Sheet } from './WorkspaceUI'
 
 type Template = (typeof TEMPLATES)[number]
-const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative'] as const
+const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing'] as const
 
 // Realistic sample data makes every card preview the same invoice content in a different layout.
 // This is display-only and is never saved to Supabase.
@@ -51,7 +51,7 @@ function TemplateThumbnail({ template }: { template: Template }) {
     <div className="template-thumb" aria-hidden="true">
       <div className="template-thumb__canvas">
         <div className="template-thumb__scale">
-          <InvoicePreview doc={PREVIEW_DOCUMENT} template={template.id} />
+          <InvoicePreview doc={PREVIEW_DOCUMENT} template={template.id}/>
         </div>
       </div>
     </div>
@@ -118,15 +118,15 @@ export default function TemplateGallery({
               aria-label={`${template.name}${template.premium ? ', Pro template' : ''}${selected ? ', currently selected' : ''}`}
             >
               <div className="relative">
-                <TemplateThumbnail template={template} />
+                <TemplateThumbnail template={template}/>
                 {template.premium && (
-                  <span className="template-pro-badge"><Crown size={11} /> PRO</span>
+                  <span className="template-pro-badge"><Crown size={11}/> PRO</span>
                 )}
-                {selected && <span className="template-selected-badge"><Check size={13} /> Selected</span>}
+                {selected && <span className="template-selected-badge"><Check size={13}/> Selected</span>}
               </div>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-sm font-bold text-slate-900">{template.name}</span>
-                {selected && <Check size={16} className="shrink-0 text-emerald-600" />}
+                {selected && <Check size={16} className="shrink-0 text-emerald-600"/>}
               </div>
               <p className="mt-1 min-h-[34px] text-left text-[11px] leading-4 text-slate-500">{template.description}</p>
               {locked && <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">Unlock with Pro</span>}

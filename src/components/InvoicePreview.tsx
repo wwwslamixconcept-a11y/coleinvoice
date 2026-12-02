@@ -1,369 +1,72 @@
-import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
-import { calculateTotal, formatCurrency } from '../lib/calculations'
-import { templateFor, type TemplateLayout } from '../lib/templates'
+import { calculateTotal } from '../lib/calculations'
+import { templateFor } from '../lib/templates'
+import { InvoicePreview as ExistingInvoicePreview } from './InvoicePreviewBase'
+import PremiumInvoicePreview from './PremiumInvoicePreview'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
-type TableVariant = 'accent' | 'dark' | 'zebra' | 'minimal'
-type TotalVariant = 'standard' | 'accent' | 'dark' | 'outline'
 
-function DocumentTitle({ doc }: { doc: DocumentData }) {
-  return <>{doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE'}</>
-}
+const NEW_PREMIUM_TEMPLATES = new Set([
+  'pink',
+  'red',
+  'black',
+  'gold-white',
+  'gold-black',
+  'housing',
+])
 
-function BrandBlock({ doc, inverse = false, align = 'left' }: {
-  doc: DocumentData
-  inverse?: boolean
-  align?: 'left' | 'right'
-}) {
-  return (
-    <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'} ${inverse ? 'text-white' : 'text-slate-800'}`}>
-      <div className={`mb-2 flex items-center gap-2 ${align === 'right' ? 'justify-end' : ''}`}>
-        {doc.logo_url ? (
-          <img className="h-10 max-w-24 object-contain" src={doc.logo_url} alt="Business logo" />
-        ) : (
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xs font-black ${inverse ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}>
-            {(doc.from_name || 'CI').trim().slice(0, 2).toUpperCase()}
-          </span>
-        )}
-        <strong className="break-words text-[1.05em]">{doc.from_name || 'Your business'}</strong>
-      </div>
-      <div className={`space-y-0.5 text-[.78em] leading-relaxed ${inverse ? 'text-white/75' : 'text-slate-500'}`}>
-        {[doc.from_address, doc.from_email, doc.from_phone].filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}
-      </div>
-    </div>
-  )
-}
-
-function MetaLines({ doc, inverse = false, compact = false }: {
-  doc: DocumentData
-  inverse?: boolean
-  compact?: boolean
-}) {
-  return (
-    <div className={`space-y-1 text-[.78em] ${inverse ? 'text-white/85' : 'text-slate-600'} ${compact ? 'text-right' : ''}`}>
-      <p><strong>NO.</strong> {doc.doc_number}</p>
-      <p><strong>DATE</strong> {doc.issue_date}</p>
-      <p><strong>DUE</strong> {doc.due_date || 'On receipt'}</p>
-    </div>
-  )
-}
-
-function ContactPanel({ label, doc, accent, soft = false }: {
-  label: string
-  doc: DocumentData
-  accent: string
-  soft?: boolean
-}) {
-  const lines = [doc.to_email, doc.to_phone, doc.to_address].filter(Boolean)
-  return (
-    <div className={`min-w-0 ${soft ? 'rounded-xl bg-slate-50 p-3' : ''}`}>
-      <p className="mb-2 text-[.68em] font-extrabold uppercase tracking-[.14em]" style={{ color: accent }}>{label}</p>
-      <p className="break-words text-[.92em] font-bold text-slate-900">{doc.to_name || 'Client name'}</p>
-      <div className="mt-1 space-y-0.5 break-words text-[.78em] leading-relaxed text-slate-500">
-        {lines.length ? lines.map((line, index) => <p key={index}>{line}</p>) : <p>Client contact details</p>}
-      </div>
-    </div>
-  )
-}
-
-function MetaPanel({ doc, accent, soft = false }: { doc: DocumentData; accent: string; soft?: boolean }) {
-  return (
-    <div className={`min-w-0 ${soft ? 'rounded-xl bg-slate-50 p-3' : ''}`}>
-      <p className="mb-2 text-[.68em] font-extrabold uppercase tracking-[.14em]" style={{ color: accent }}>DOCUMENT DETAILS</p>
-      <MetaLines doc={doc} />
-    </div>
-  )
-}
-
-function ItemsTable({ doc, color, money, variant = 'accent' }: {
-  doc: DocumentData
-  color: string
-  money: (value: number) => string
-  variant?: TableVariant
-}) {
-  return (
-    <table className={`invoice-items-table invoice-items-table--${variant} w-full table-fixed border-collapse text-left`}>
-      <thead style={{ background: variant === 'dark' ? '#111827' : variant === 'minimal' ? '#F1F5F9' : color, color: variant === 'minimal' ? '#334155' : '#fff' }}>
-        <tr>
-          <th className="w-[43%] p-2">Description</th>
-          <th className="w-[11%] p-2 text-right">Qty</th>
-          <th className="w-[22%] p-2 text-right">Price</th>
-          <th className="w-[24%] p-2 text-right">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {doc.items.length ? doc.items.map((item, index) => (
-          <tr key={item.id} className={variant === 'zebra' && index % 2 === 0 ? 'bg-slate-50' : ''}>
-            <td className="break-words p-2">{item.description}</td>
-            <td className="p-2 text-right">{item.quantity}</td>
-            <td className="p-2 text-right">{money(item.unitPrice)}</td>
-            <td className="p-2 text-right font-semibold">{money(item.quantity * item.unitPrice)}</td>
-          </tr>
-        )) : (
-          <tr><td colSpan={4} className="p-4 text-center text-slate-400">Your invoice items will appear here</td></tr>
-        )}
-      </tbody>
-    </table>
-  )
-}
-
-function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
-  doc: DocumentData
-  totals: PreviewTotals
-  color: string
-  money: (value: number) => string
-  variant?: TotalVariant
-}) {
-  const rows: [string, number][] = [
-    ['Subtotal', totals.subtotal],
-    ...(totals.discount > 0 ? [['Discount', -totals.discount] as [string, number]] : []),
-    ...(totals.tax > 0 ? [[`Tax (${doc.tax_rate}%)`, totals.tax] as [string, number]] : []),
-    ...((doc.shipping ?? 0) > 0 ? [['Shipping', doc.shipping ?? 0] as [string, number]] : []),
-  ]
-  const balance = doc.type === 'invoice' && doc.status === 'paid' ? 0 : totals.total
-  return (
-    <div className={`invoice-totals invoice-totals--${variant}`} style={{ '--invoice-accent': color } as CSSProperties}>
-      <div className="space-y-1.5">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 text-[.78em] text-slate-500">
-            <span>{label}</span><span className="font-semibold text-slate-700">{money(value)}</span>
-          </div>
-        ))}
-        {doc.status === 'paid' && <div className="flex justify-between gap-3 text-[.78em] text-slate-500"><span>Paid</span><span className="font-semibold text-emerald-700">{money(totals.total)}</span></div>}
-      </div>
-      <div className="invoice-total-due mt-3 flex items-center justify-between gap-3 rounded-lg p-3 text-white" style={{ background: variant === 'dark' ? '#111827' : color }}>
-        <span className="text-[.78em] font-extrabold uppercase tracking-wide">{doc.status === 'paid' ? 'Balance due' : doc.type === 'estimate' ? 'Estimated total' : doc.type === 'receipt' ? 'Total paid' : 'Balance due'}</span>
-        <strong className="text-[1.12em]">{money(balance)}</strong>
-      </div>
-    </div>
-  )
-}
-
-function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) {
-  return (
-    <div className="invoice-preview-footer mt-7 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
-      <div className="min-w-0">
-        {doc.payment_method && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Payment details</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
-      </div>
-      <div className="min-w-0">
-        {doc.notes && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Terms / Notes</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.notes}</p></>}
-      </div>
-    </div>
-  )
-}
-
-function PaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.status !== 'paid' || doc.paid_stamp === false) return null
-  return <div className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
-}
-
-function SignaturePanel({ accent, inverse = false }: { accent: string; inverse?: boolean }) {
-  return (
-    <div className={`invoice-signature-panel mt-7 grid grid-cols-2 items-end gap-5 ${inverse ? 'invoice-signature-panel--inverse' : ''}`}>
-      <div className="min-w-0">
-        <div className="mb-2 h-7 border-b" style={{ borderColor: inverse ? 'rgba(255,255,255,.55)' : '#94a3b8' }} />
-        <p className="text-[.62em] font-extrabold uppercase tracking-[.16em]" style={{ color: inverse ? '#e2e8f0' : accent }}>Authorized signature</p>
-      </div>
-      <p className="pb-1 text-right text-[.78em] font-semibold" style={{ color: inverse ? '#e2e8f0' : '#64748b' }}>Thank you for your business.</p>
-    </div>
-  )
-}
-
-function ClassicLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="flex items-start justify-between gap-4">
-      <BrandBlock doc={doc} />
-      <div className="text-right">
-        <h2 className="text-[clamp(18px,3.4vw,29px)] font-black tracking-tight" style={{ color }}><DocumentTitle doc={doc}/></h2>
-        <MetaLines doc={doc} compact />
-      </div>
-    </div>
-    <div className="my-5 grid grid-cols-2 gap-4 border-y border-slate-200 py-4">
-      <ContactPanel label={doc.type === 'receipt' ? 'RECEIVED FROM' : 'BILL TO'} doc={doc} accent={color}/>
-      <MetaPanel doc={doc} accent={color}/>
-    </div>
-    <ItemsTable doc={doc} color={color} money={money}/>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money}/></div></div>
-    <PaidStamp doc={doc}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function OceanLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-ocean-header flex items-start justify-between gap-4 border-b-4 pb-4" style={{ borderColor: color }}>
-      <div>
-        <h2 className="text-[clamp(20px,3.7vw,31px)] font-black tracking-tight" style={{ color }}><DocumentTitle doc={doc}/></h2>
-        <p className="mt-1 text-[.78em] font-semibold text-slate-500">#{doc.doc_number}</p>
-      </div>
-      <BrandBlock doc={doc} align="right"/>
-    </div>
-    <div className="mt-5 grid grid-cols-2 gap-4">
-      <ContactPanel label={doc.type === 'receipt' ? 'RECEIVED FROM' : 'BILL TO'} doc={doc} accent={color} soft/>
-      <MetaPanel doc={doc} accent={color} soft/>
-    </div>
-    <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
-    <PaidStamp doc={doc}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function ModernLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-modern-header flex items-start justify-between gap-4 rounded-2xl p-4">
-      <BrandBlock doc={doc}/>
-      <div className="text-right">
-        <h2 className="text-[clamp(18px,3.4vw,28px)] font-black" style={{ color }}><DocumentTitle doc={doc}/></h2>
-        <MetaLines doc={doc} compact/>
-      </div>
-    </div>
-    <div className="my-5 grid grid-cols-2 gap-3">
-      <ContactPanel label="BILL TO" doc={doc} accent={color} soft/>
-      <MetaPanel doc={doc} accent={color} soft/>
-    </div>
-    <ItemsTable doc={doc} color={color} money={money} variant="minimal"/>
-    <div className="mt-5 flex justify-end"><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
-    <PaidStamp doc={doc}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function AuroraLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-aurora-header flex items-start justify-between gap-4">
-      <BrandBlock doc={doc}/>
-      <div className="text-right">
-        <p className="mb-1 text-[.68em] font-black uppercase tracking-[.2em] text-slate-400">Prepared for you</p>
-        <h2 className="text-[clamp(19px,3.6vw,30px)] font-black tracking-tight" style={{ color }}><DocumentTitle doc={doc}/></h2>
-        <MetaLines doc={doc} compact/>
-      </div>
-    </div>
-    <div className="invoice-aurora-rule my-5"/>
-    <div className="grid grid-cols-2 gap-4">
-      <ContactPanel label={doc.type === 'receipt' ? 'RECEIVED FROM' : 'BILL TO'} doc={doc} accent={color}/>
-      <MetaPanel doc={doc} accent={color}/>
-    </div>
-    <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
-    <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function PrismLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-prism-hero -mx-[5.55%] -mt-[5.55%] mb-6 px-[5.55%] pb-7 pt-7">
-      <div className="relative z-10 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-[clamp(20px,3.8vw,32px)] font-black tracking-tight text-white"><DocumentTitle doc={doc}/></h2>
-          <p className="mt-2 text-[.78em] font-semibold text-white/75">#{doc.doc_number}</p>
-          <div className="mt-5"><BrandBlock doc={doc} inverse/></div>
-        </div>
-        <div className="shrink-0 text-right"><MetaLines doc={doc} inverse compact/></div>
-      </div>
-    </div>
-    <div className="grid grid-cols-2 gap-4">
-      <ContactPanel label="BILL TO" doc={doc} accent={color}/>
-      <MetaPanel doc={doc} accent={color}/>
-    </div>
-    <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="dark"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
-    <PaidStamp doc={doc}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function MidnightLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-midnight-hero -mx-[5.55%] -mt-[5.55%] mb-6 px-[5.55%] pb-7 pt-7">
-      <div className="relative z-10 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="mb-2 text-[.68em] font-bold uppercase tracking-[.22em] text-white/60">ColeInvoice Professional</p>
-          <h2 className="text-[clamp(20px,3.8vw,32px)] font-black tracking-tight text-white"><DocumentTitle doc={doc}/></h2>
-          <div className="mt-4"><BrandBlock doc={doc} inverse/></div>
-        </div>
-        <MetaLines doc={doc} inverse compact/>
-      </div>
-    </div>
-    <div className="grid grid-cols-2 gap-4">
-      <ContactPanel label="BILL TO" doc={doc} accent={color} soft/>
-      <MetaPanel doc={doc} accent={color} soft/>
-    </div>
-    <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="dark"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
-    <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function BlueprintLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-blueprint-header flex items-start justify-between gap-4 pb-4">
-      <div><p className="mb-2 text-[.68em] font-black uppercase tracking-[.22em]" style={{ color }}>DOCUMENT / {doc.type.toUpperCase()}</p><h2 className="text-[clamp(20px,3.8vw,31px)] font-black tracking-tight text-slate-900"><DocumentTitle doc={doc}/></h2><p className="mt-1 text-[.78em] text-slate-500">Reference {doc.doc_number}</p></div>
-      <BrandBlock doc={doc} align="right"/>
-    </div>
-    <div className="my-5 grid grid-cols-2 gap-4 border-y border-slate-300 py-4">
-      <ContactPanel label="BILL TO" doc={doc} accent={color}/>
-      <MetaPanel doc={doc} accent={color}/>
-    </div>
-    <ItemsTable doc={doc} color={color} money={money} variant="minimal"/>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="outline"/></div></div>
-    <PaidStamp doc={doc}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-function CorporateLayout({ doc, totals, color, money }: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) {
-  return <>
-    <div className="invoice-corporate-header flex items-start justify-between gap-4 pb-4">
-      <BrandBlock doc={doc}/>
-      <div className="text-right">
-        <h2 className="text-[clamp(20px,3.8vw,31px)] font-black tracking-tight" style={{ color }}><DocumentTitle doc={doc}/></h2>
-        <p className="mt-1 text-[.78em] font-semibold text-slate-500">#{doc.doc_number}</p>
-        <MetaLines doc={doc} compact/>
-      </div>
-    </div>
-    <div className="invoice-corporate-band my-4" style={{ background: color }}/>
-    <div className="grid grid-cols-2 gap-4">
-      <ContactPanel label="BILL TO" doc={doc} accent={color}/>
-      <MetaPanel doc={doc} accent={color}/>
-    </div>
-    <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
-    <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
-    <DocumentFooter doc={doc} accent={color}/>
-  </>
-}
-
-const LAYOUTS: Record<TemplateLayout, (props: { doc: DocumentData; totals: PreviewTotals; color: string; money: (value: number) => string }) => ReactNode> = {
-  classic: (props) => <ClassicLayout {...props}/>,
-  ocean: (props) => <OceanLayout {...props}/>,
-  modern: (props) => <ModernLayout {...props}/>,
-  aurora: (props) => <AuroraLayout {...props}/>,
-  prism: (props) => <PrismLayout {...props}/>,
-  midnight: (props) => <MidnightLayout {...props}/>,
-  blueprint: (props) => <BlueprintLayout {...props}/>,
-  corporate: (props) => <CorporateLayout {...props}/>,
-}
-
-export function InvoicePreview({ doc, totals = calculateTotal(doc), template }: {
+export function InvoicePreview({
+  doc,
+  totals = calculateTotal(doc),
+  template,
+  showcaseStamp = false,
+}: {
   doc: DocumentData
   totals?: PreviewTotals
   template?: string
+  showcaseStamp?: boolean
 }) {
   const selected = templateFor(template || doc.template_id)
-  const money = (amount: number) => formatCurrency(amount, doc.currency)
+  const isNewPremiumTemplate = NEW_PREMIUM_TEMPLATES.has(selected.id)
+
   return (
-    <article
-      className={`invoice-paper invoice-preview invoice-preview--${selected.layout} mx-auto w-full max-w-[640px] bg-white p-[5.55%] text-[clamp(8px,1.6vw,13px)] text-slate-800 shadow-sm`}
-      style={{ minHeight: 'min(120vw, 760px)', overflowWrap: 'anywhere', '--invoice-accent': selected.color } as CSSProperties}
-    >
-      {LAYOUTS[selected.layout]({ doc, totals, color: selected.color, money })}
-    </article>
+    <div className="relative w-full">
+      {isNewPremiumTemplate ? (
+        <PremiumInvoicePreview doc={doc} templateId={selected.id}/>
+      ) : (
+        <ExistingInvoicePreview doc={doc} totals={totals} template={selected.id}/>
+      )}
+
+      {showcaseStamp && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            zIndex: 30,
+            top: '49%',
+            left: '50%',
+            transform: 'translate(-50%, -50%) rotate(-24deg)',
+            pointerEvents: 'none',
+            maxWidth: '86%',
+            minWidth: '66%',
+            padding: '9px 18px',
+            border: `4px solid ${selected.premium ? '#B7791F' : '#16834A'}`,
+            borderRadius: '5px',
+            color: selected.premium ? '#9A650F' : '#087443',
+            background: selected.premium ? 'rgba(255, 248, 226, .64)' : 'rgba(232, 251, 241, .64)',
+            boxShadow: '0 3px 12px rgba(15, 23, 42, .10)',
+            textAlign: 'center',
+            fontSize: 'clamp(22px, 4.8vw, 42px)',
+            lineHeight: 1,
+            fontWeight: 950,
+            letterSpacing: '.18em',
+            opacity: .86,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {selected.premium ? 'PAID' : 'FREE'}
+        </div>
+      )}
+    </div>
   )
 }

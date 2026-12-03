@@ -128,10 +128,19 @@ export const TEMPLATES = [
   {
     id: 'print-studio',
     name: 'Print Studio',
-    description: 'A production-focused invoice with artwork references and print formats.',
-    color: '#0E8A91',
+    description: 'A classic print-house invoice with a press illustration and optional project mockup.',
+    color: '#A7895A',
     premium: true,
     category: 'Printing',
+    layout: 'corporate',
+  },
+  {
+    id: 'photoshoot',
+    name: 'Photoshoot',
+    description: 'A premium photography-studio invoice with a camera-led editorial design.',
+    color: '#A67C52',
+    premium: true,
+    category: 'Creative',
     layout: 'corporate',
   },
 ] as const

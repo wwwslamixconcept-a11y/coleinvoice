@@ -1,32 +1,47 @@
-COLEINVOICE — STAMP POSITION + LIFETIME PLAN TOGGLE
+COLEINVOICE — PRINT STUDIO CLASSIC + PHOTOSHOOT PREMIUM TEMPLATES
+==================================================================
 
-WHAT THIS UPDATE CHANGES
+WHAT THIS UPDATE ADDS
+---------------------
+1. Print Studio is redesigned as a classic print-house invoice.
+   - Defined charcoal masthead.
+   - Subtle printing-machine line-art behind the black header.
+   - Restrained warm brass detailing.
+   - Production-focused table and information hierarchy.
+   - Optional uploaded mockup displayed to the LEFT of the Balance Due panel.
+   - Round, Oval, Portrait and Landscape mockup shapes remain supported.
+   - The mockup is included in preview, PNG and PDF exports.
 
-1. Paid stamp
-   - The circular red PAID stamp now sits below the invoice totals.
-   - It no longer floats over the customer details, item table, or payment summary.
-   - The stamp includes the red seal treatment from the supplied reference.
+2. New premium template named "Photoshoot".
+   - Dedicated photography-studio invoice design.
+   - Camera line-art watermark in the dark masthead.
+   - Warm bronze / champagne accents.
+   - Photography service and deliverables table.
+   - Session-focused client and booking information.
+   - Uses existing invoice data and payment stamps.
 
-2. Part payment stamp
-   - The red PART PAYMENT stamp is rectangular and appears below the invoice totals.
+IMPORTANT SCOPE
+---------------
+- The mockup upload remains exclusive to Print Studio.
+- Photoshoot does not get a reference-image upload field.
+- Both templates are marked Premium.
+- Existing templates are not redesigned.
+- No database columns are added by this update.
+- No SQL migration is required. The Print Studio reference-image fields were added by the earlier migration.
 
-3. Exports
-   - The invoice preview, downloaded PNG, and downloaded PDF all place the stamp after the balance-due panel.
-   - The stamp has reserved space before notes/signature content.
+INSTALLATION — NO NPM OR TERMINAL
+---------------------------------
+1. Make a backup copy of your ColeInvoice project folder.
+2. Extract this ZIP into the ROOT of your ColeInvoice project, keeping the src folder structure.
+3. Allow Windows to merge the src folders and replace the included source files.
+4. Double-click APPLY_PRINT_PHOTOSHOOT_FIX.bat.
+   This patches the existing PDF and PNG export functions and updates the Print Studio editor labels.
+5. Open GitHub Desktop, review the changed files, commit and push them.
+6. Vercel will deploy from GitHub if automatic deployment is enabled.
 
-4. Lifetime plan switch
-   - Admin Dashboard > Settings now has an ON/OFF control for Lifetime availability.
-   - ON shows the ₦20,000 one-time Lifetime option on the Pricing page.
-   - OFF hides it and blocks new Lifetime payment requests.
-   - Existing Lifetime subscribers keep their access. Previously submitted payment requests are not deleted.
+The patch script creates backups of pdf.ts, image.ts and DocumentEditor.tsx in:
+_print_photoshoot_backup
 
-INSTALLATION — NO NPM / NO TERMINAL COMMANDS
+If the patch script reports that it could not find an expected code block, stop and do not push. That means the current repository has changed from the source version this update was prepared against.
 
-1. Extract this ZIP directly into the root of your existing ColeInvoice project folder, allowing the src and supabase folders to merge with the existing folders.
-2. Double-click APPLY_FIX.bat once. It updates the two existing admin/pricing page files and creates backups automatically.
-3. In Supabase Dashboard > SQL Editor, paste and run the contents of:
-   supabase/migrations/20261203000000_lifetime_plan_toggle.sql
-4. Open GitHub Desktop. Review the changed files and commit/push them yourself.
-5. Vercel deploys from GitHub as usual when automatic deployments are enabled.
-
-No files are pushed to GitHub by this ZIP. No npm command is required.
+This package does not push to GitHub and does not deploy anything.

@@ -1,47 +1,67 @@
-COLEINVOICE — PRINT STUDIO CLASSIC + PHOTOSHOOT PREMIUM TEMPLATES
-==================================================================
+COLEINVOICE — ADDITIVE PRINTING BUSINESS TEMPLATE
+==================================================
 
-WHAT THIS UPDATE ADDS
----------------------
-1. Print Studio is redesigned as a classic print-house invoice.
-   - Defined charcoal masthead.
-   - Subtle printing-machine line-art behind the black header.
-   - Restrained warm brass detailing.
-   - Production-focused table and information hierarchy.
-   - Optional uploaded mockup displayed to the LEFT of the Balance Due panel.
-   - Round, Oval, Portrait and Landscape mockup shapes remain supported.
-   - The mockup is included in preview, PNG and PDF exports.
+IMPORTANT: This is a NEW template. It does not replace Print Studio, Photoshoot,
+or any existing invoice template.
 
-2. New premium template named "Photoshoot".
-   - Dedicated photography-studio invoice design.
-   - Camera line-art watermark in the dark masthead.
-   - Warm bronze / champagne accents.
-   - Photography service and deliverables table.
-   - Session-focused client and booking information.
-   - Uses existing invoice data and payment stamps.
+NEW TEMPLATE
+------------
+Display name: Printing Business
+Template ID: print-business
+Category: Printing
+Access: Premium only
+Document heading: INVOICE / RECEIPT / ESTIMATE (never "PRINT INVOICE")
 
-IMPORTANT SCOPE
+DESIGN
+------
+- Classic charcoal and warm brass invoice styling.
+- A large-format roll-to-roll printer illustration behind the dark header.
+- The machine watermark is intentionally subtle and low contrast.
+- Customer mockup panel appears to the left of Balance Due when an image is uploaded.
+- Supports Round, Oval, Portrait and Landscape reference shapes.
+- Existing Print Studio remains unchanged.
+
+FILES INCLUDED
+--------------
+1. src/lib/templates.ts
+   Complete template registry with one additive entry: print-business.
+   All prior template entries are preserved.
+
+2. src/components/InvoicePreview.tsx
+   Complete preview router. Existing Print Studio and Photoshoot routes are preserved.
+   Adds only a new route for print-business.
+
+3. src/components/PrintingBusinessInvoicePreview.tsx
+   New independent invoice preview component.
+
+4. supabase/migrations/20261203030000_add_print_business_template.sql
+   Adds print-business to the allowed template IDs. It does not change invoice data.
+
+INTEGRATION
+-----------
+A. Replace src/lib/templates.ts with the included file.
+B. Replace src/components/InvoicePreview.tsx with the included file.
+C. Add src/components/PrintingBusinessInvoicePreview.tsx.
+D. Apply the two exact additive line replacements in DOCUMENT_EDITOR_ADDITION.txt.
+   Do not replace the whole DocumentEditor.tsx.
+E. Run the SQL migration in Supabase SQL Editor.
+
+REFERENCE IMAGE
 ---------------
-- The mockup upload remains exclusive to Print Studio.
-- Photoshoot does not get a reference-image upload field.
-- Both templates are marked Premium.
-- Existing templates are not redesigned.
-- No database columns are added by this update.
-- No SQL migration is required. The Print Studio reference-image fields were added by the earlier migration.
+The new template reuses the existing print_reference_image_url and print_format
+fields and existing print-references storage bucket. It does not need new columns
+or a new storage bucket.
 
-INSTALLATION — NO NPM OR TERMINAL
----------------------------------
-1. Make a backup copy of your ColeInvoice project folder.
-2. Extract this ZIP into the ROOT of your ColeInvoice project, keeping the src folder structure.
-3. Allow Windows to merge the src folders and replace the included source files.
-4. Double-click APPLY_PRINT_PHOTOSHOOT_FIX.bat.
-   This patches the existing PDF and PNG export functions and updates the Print Studio editor labels.
-5. Open GitHub Desktop, review the changed files, commit and push them.
-6. Vercel will deploy from GitHub if automatic deployment is enabled.
+PDF / PNG
+---------
+Separate additive exporter instructions are included:
+- PDF_EXPORT_ADDITION.txt
+- PNG_EXPORT_ADDITION.txt
 
-The patch script creates backups of pdf.ts, image.ts and DocumentEditor.tsx in:
-_print_photoshoot_backup
+Apply these as additive branches. Do not modify the existing Print Studio branches.
+The live preview component is included as a complete source file.
 
-If the patch script reports that it could not find an expected code block, stop and do not push. That means the current repository has changed from the source version this update was prepared against.
-
-This package does not push to GitHub and does not deploy anything.
+GITHUB
+------
+No changes have been pushed to GitHub. Review and upload the files yourself.
+No npm command or terminal is required for the source-file replacement.

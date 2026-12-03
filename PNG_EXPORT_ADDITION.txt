@@ -1,0 +1,90 @@
+PNG EXPORT — ADD A SEPARATE PRINTING BUSINESS BRANCH
+=====================================================
+
+Do not change the existing `printStudio` styling. Add a separate boolean beside it:
+
+const printStudio = template.id === 'print-studio'
+const printingBusiness = template.id === 'print-business'
+
+Change reference image loading to:
+
+const printReference = (printStudio || printingBusiness) && doc.print_reference_image_url
+  ? await loadLogo(doc.print_reference_image_url)
+  : null
+
+Change the following error guard:
+
+if ((printStudio || printingBusiness) && doc.print_reference_image_url && !printReference) {
+  throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
+}
+
+Change the dark-header line to:
+
+const darkHeader = printStudio || printingBusiness || ['midnight', 'prism'].includes(template.layout)
+
+Change the dark header fill line to:
+
+ctx.fillStyle = printingBusiness
+  ? '#242522'
+  : printStudio
+    ? '#111827'
+    : template.layout === 'midnight'
+      ? '#142A3A'
+      : accent
+
+Immediately after the existing `if (printStudio) { ... }` header-art block, add this separate branch:
+
+if (printingBusiness) {
+  ctx.save()
+  ctx.globalAlpha = 0.075
+  ctx.strokeStyle = '#E8D9BD'
+  ctx.lineWidth = 7
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  // Wide-format printer body, media roll, print carriage and stand.
+  ctx.strokeRect(700, 42, 420, 142)
+  ctx.beginPath()
+  ctx.moveTo(740, 42); ctx.lineTo(775, 12); ctx.lineTo(1045, 12); ctx.lineTo(1080, 42)
+  ctx.moveTo(775, 42); ctx.lineTo(775, 101); ctx.lineTo(1045, 101); ctx.lineTo(1045, 42)
+  ctx.stroke()
+  ctx.strokeRect(850, 58, 88, 48)
+  ctx.beginPath()
+  ctx.moveTo(865, 74); ctx.lineTo(923, 74)
+  ctx.moveTo(865, 88); ctx.lineTo(914, 88)
+  ctx.moveTo(735, 184); ctx.lineTo(735, 220)
+  ctx.moveTo(1085, 184); ctx.lineTo(1085, 220)
+  ctx.moveTo(715, 220); ctx.lineTo(1105, 220)
+  ctx.stroke()
+  ctx.restore()
+
+  ctx.fillStyle = '#D6C4A2'
+  ctx.font = '800 18px Arial, sans-serif'
+  ctx.fillText('PRINTING BUSINESS  /  PRODUCTION & FINISHING', MARGIN, 45)
+}
+
+Change the reference image drawing condition:
+
+FROM:
+if (printStudio && printReference) {
+
+TO:
+if ((printStudio || printingBusiness) && printReference) {
+
+Change the table-header fill:
+
+FROM:
+ctx.fillStyle = accent
+
+TO:
+ctx.fillStyle = printingBusiness ? '#30312D' : accent
+
+For the balance panel fill, change:
+
+FROM:
+ctx.fillStyle = darkHeader ? '#142A3A' : accent
+
+TO:
+ctx.fillStyle = printingBusiness ? '#292A26' : darkHeader ? '#142A3A' : accent
+
+The existing Print Studio branch stays unchanged. The Printing Business heading will continue to use the generic INVOICE / RECEIPT / ESTIMATE title.

@@ -1,0 +1,76 @@
+PDF EXPORT — ADD A SEPARATE PRINTING BUSINESS BRANCH
+======================================================
+
+Do not alter the existing `if (template.id === 'print-studio')` branch.
+Add the following separate branch immediately AFTER it, before `switch (layout)`.
+
+if (template.id === 'print-business') {
+  setFill([36, 37, 34])
+  pdf.rect(0, 0, PAGE_W, 62, 'F')
+
+  // Low-contrast wide-format roll printer watermark.
+  setDraw([76, 77, 70])
+  pdf.setLineWidth(1.15)
+  pdf.roundedRect(118, 8, 74, 25, 2.5, 2.5, 'S')
+  pdf.line(123, 16, 187, 16)
+  pdf.line(128, 21, 182, 21)
+  pdf.roundedRect(135, 25, 48, 21, 2, 2, 'S')
+  pdf.line(140, 31, 178, 31)
+  pdf.line(143, 37, 175, 37)
+  pdf.line(130, 46, 188, 46)
+  pdf.line(137, 46, 137, 53)
+  pdf.line(181, 46, 181, 53)
+  pdf.line(132, 53, 186, 53)
+
+  setText([214, 196, 162])
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(6.5)
+  pdf.text('PRINTING BUSINESS  /  PRODUCTION & FINISHING', MARGIN, 17)
+
+  const businessBottom = drawBusiness(MARGIN, 23, 92, true)
+  setText([255, 255, 255])
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(22)
+  pdf.text(title, RIGHT, 29, { align: 'right' })
+  drawMeta(RIGHT - 54, 35, true, 54)
+  return Math.max(68, businessBottom + 8)
+}
+
+Then make these four one-line changes:
+
+1) Reference image loading:
+FROM:
+const printReferenceDataUrl = template.id === 'print-studio' && doc.print_reference_image_url
+
+TO:
+const printReferenceDataUrl = ['print-studio', 'print-business'].includes(template.id) && doc.print_reference_image_url
+
+2) Client block label:
+FROM:
+const billLabel = template.id === 'print-studio' ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
+
+TO:
+const billLabel = ['print-studio', 'print-business'].includes(template.id) ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
+
+3) Reference image section:
+FROM:
+if (template.id === 'print-studio') y = drawPrintReference(y)
+
+TO:
+if (['print-studio', 'print-business'].includes(template.id)) y = drawPrintReference(y)
+
+4) Table header:
+FROM:
+const darkHeader = layout === 'prism' || layout === 'midnight'
+
+TO:
+const darkHeader = template.id === 'print-business' || layout === 'prism' || layout === 'midnight'
+
+And change the fill line:
+FROM:
+const fill: RGB = darkHeader ? [17, 24, 39] : minimalHeader ? [238, 242, 248] : accent
+
+TO:
+const fill: RGB = template.id === 'print-business' ? [48, 49, 45] : darkHeader ? [17, 24, 39] : minimalHeader ? [238, 242, 248] : accent
+
+This is a separate exporter branch. Do not edit or rename the Print Studio branch.

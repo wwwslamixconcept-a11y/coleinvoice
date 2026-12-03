@@ -1,0 +1,23 @@
+DOCUMENT EDITOR INTEGRATION — TWO SAFE ADDITIVE REPLACEMENTS
+==============================================================
+
+Do not replace the entire DocumentEditor.tsx file.
+
+1) Find this exact guard in the printReference function:
+
+if(!file||!user||doc?.template_id!=='print-studio')return;
+
+Replace only that line with:
+
+if(!file||!user||!['print-studio','print-business'].includes(doc?.template_id || ''))return;
+
+2) Find this exact JSX condition:
+
+{doc.template_id==='print-studio'&&premium&&<Section>
+
+Replace only that condition with:
+
+{['print-studio','print-business'].includes(doc.template_id || '')&&premium&&<Section>
+
+This makes the existing reference-image uploader available to both printing templates only.
+It does not change the existing Print Studio design or any other template.

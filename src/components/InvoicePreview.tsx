@@ -4,6 +4,7 @@ import { templateFor } from '../lib/templates'
 import { InvoicePreview as ExistingInvoicePreview } from './InvoicePreviewBase'
 import PremiumInvoicePreview from './PremiumInvoicePreview'
 import PrintStudioInvoicePreview from './PrintStudioInvoicePreview'
+import PrintingBusinessInvoicePreview from './PrintingBusinessInvoicePreview'
 import PhotoshootInvoicePreview from './PhotoshootInvoicePreview'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
@@ -36,6 +37,8 @@ export function InvoicePreview({
     <div className="relative w-full">
       {selected.id === 'print-studio' ? (
         <PrintStudioInvoicePreview doc={doc}/>
+      ) : selected.id === 'print-business' ? (
+        <PrintingBusinessInvoicePreview doc={doc}/>
       ) : selected.id === 'photoshoot' ? (
         <PhotoshootInvoicePreview doc={doc}/>
       ) : isNewPremiumTemplate ? (

@@ -135,6 +135,15 @@ export const TEMPLATES = [
     layout: 'corporate',
   },
   {
+    id: 'print-business',
+    name: 'Printing Business',
+    description: 'A refined printing-business invoice with a subtle large-format machine watermark and project mockup.',
+    color: '#A88B5C',
+    premium: true,
+    category: 'Printing',
+    layout: 'corporate',
+  },
+  {
     id: 'photoshoot',
     name: 'Photoshoot',
     description: 'A premium photography-studio invoice with a camera-led editorial design.',

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
 import { calculateTotal, formatCurrency } from '../lib/calculations'
 import { templateFor } from '../lib/templates'
+import { InvoicePaymentStamp } from './InvoicePaymentStamp'
 
 type Totals = ReturnType<typeof calculateTotal>
 
@@ -161,7 +162,8 @@ function Signature({ accent }: { accent: string }) {
 }
 
 function ExistingPaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.type === 'invoice' || doc.status !== 'paid' || doc.paid_stamp === false) return null
+  if (doc.type === 'invoice') return <InvoicePaymentStamp status={doc.status} />
+  if (doc.status !== 'paid' || doc.paid_stamp === false) return null
   return <div className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
 }
 

@@ -101,6 +101,7 @@ export interface AdminSettings {
   account_name: string
   free_pdf_limit: number
   website_url: string
+  lifetime_plan_enabled: boolean
 }
 
 export interface UserProfile {

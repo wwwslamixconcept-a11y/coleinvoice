@@ -62,21 +62,41 @@ function drawStamp(ctx: CanvasContext, status: string, x: number, y: number): vo
   ctx.lineWidth = 7
   if (status === 'paid') {
     ctx.beginPath()
-    ctx.arc(0, 0, 75, 0, Math.PI * 2)
+    for (let i = 0; i < 72; i += 1) {
+      const angle = (i / 72) * Math.PI * 2 - Math.PI / 2
+      const radius = i % 2 === 0 ? 88 : 80
+      const px = Math.cos(angle) * radius
+      const py = Math.sin(angle) * radius
+      if (i === 0) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    }
+    ctx.closePath()
+    ctx.fillStyle = RED
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(0, 0, 74, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fill()
+    ctx.strokeStyle = RED
+    ctx.lineWidth = 4
     ctx.stroke()
-    ctx.lineWidth = 3
+    ctx.lineWidth = 2.5
     ctx.beginPath()
     ctx.arc(0, 0, 63, 0, Math.PI * 2)
     ctx.stroke()
-    ctx.font = '900 43px Arial, sans-serif'
+    ctx.fillStyle = RED
+    ctx.font = '800 13px Arial, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
+    ctx.fillText('THANK YOU', 0, -49)
+    ctx.fillText('THANK YOU', 0, 51)
+    ctx.font = '900 43px Arial, sans-serif'
     ctx.fillText('PAID', 0, 1)
-    for (let i = 0; i < 26; i += 1) {
-      const angle = (i / 26) * Math.PI * 2
-      const radius = i % 2 ? 76 : 81
+    for (let i = 0; i < 12; i += 1) {
+      const angle = (i / 12) * Math.PI * 2
       ctx.beginPath()
-      ctx.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, i % 3 === 0 ? 2.4 : 1.4, 0, Math.PI * 2)
+      ctx.arc(Math.cos(angle) * 59, Math.sin(angle) * 59, 2, 0, Math.PI * 2)
+      ctx.fillStyle = RED
       ctx.fill()
     }
   } else {
@@ -88,7 +108,7 @@ function drawStamp(ctx: CanvasContext, status: string, x: number, y: number): vo
     ctx.font = '900 30px Arial, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('PARTIALLY PAID', 0, 1)
+    ctx.fillText('PART PAYMENT', 0, 1)
     for (let i = 0; i < 36; i += 1) {
       const edge = i % 4
       const t = (Math.floor(i / 4) + 1) / 10
@@ -118,6 +138,9 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
 
   // Estimate a tall, single-image canvas. A conservative cap avoids iOS canvas memory failures.
   let estimatedHeight = 1420
+  if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
+    estimatedHeight += doc.status === 'paid' ? 210 : 145
+  }
   for (const item of items) {
     const itemName = item.name?.trim() || item.description || 'Item'
     const itemDescription = item.name?.trim() ? item.description || '' : ''
@@ -194,7 +217,6 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillText(`DATE ${doc.issue_date}`, WIDTH - MARGIN, 171)
   ctx.fillText(`DUE ${doc.due_date || 'On receipt'}`, WIDTH - MARGIN, 207)
   ctx.textAlign = 'left'
-  if (doc.type === 'invoice') drawStamp(ctx, doc.status, WIDTH - 230, darkHeader ? 235 : 235)
 
   let y = darkHeader ? 330 : Math.max(255, businessY + 48)
   const colGap = 28
@@ -321,6 +343,12 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillText(formatCurrency(doc.type === 'invoice' ? balance : total, doc.currency), WIDTH - MARGIN - 22, y + 53)
   ctx.textAlign = 'left'
   y += 142
+
+  if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
+    const stampCenterY = y + (doc.status === 'paid' ? 75 : 46)
+    drawStamp(ctx, doc.status, WIDTH / 2, stampCenterY)
+    y += doc.status === 'paid' ? 180 : 125
+  }
 
   const footerLines = [doc.payment_method ? `Payment details: ${doc.payment_method}` : '', doc.notes ? `Notes: ${doc.notes}` : ''].filter(Boolean)
   if (footerLines.length) {

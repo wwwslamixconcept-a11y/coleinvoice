@@ -128,7 +128,10 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   if (!ctx) throw new Error('Image export is not supported by this browser.')
 
   const template = templateFor(doc.template_id)
+  const printStudio = template.id === 'print-studio'
   const accent = template.color || '#204ED8'
+  const printReference = printStudio && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
+  if (printStudio && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
   const total = calculateTotal(doc).total
   const amountPaid = doc.type === 'invoice'
     ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0)))
@@ -138,6 +141,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
 
   // Estimate a tall, single-image canvas. A conservative cap avoids iOS canvas memory failures.
   let estimatedHeight = 1420
+  if (printReference) estimatedHeight += (doc.print_format || 'portrait') === 'portrait' ? 500 : 410
   if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
     estimatedHeight += doc.status === 'paid' ? 210 : 145
   }
@@ -162,12 +166,19 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillRect(0, 0, WIDTH, estimatedHeight)
 
   // Accent masthead adapts to the existing template family.
-  const darkHeader = ['midnight', 'prism'].includes(template.layout)
+  const darkHeader = printStudio || ['midnight', 'prism'].includes(template.layout)
   if (darkHeader) {
-    ctx.fillStyle = template.layout === 'midnight' ? '#142A3A' : accent
+    ctx.fillStyle = printStudio ? '#111827' : template.layout === 'midnight' ? '#142A3A' : accent
     ctx.fillRect(0, 0, WIDTH, 285)
     ctx.fillStyle = accent
     ctx.fillRect(0, 275, WIDTH, 10)
+    if (printStudio) {
+      const bars = ['#00ADEF', '#EC008C', '#FFF200', '#FFFFFF']
+      bars.forEach((color, index) => { ctx.fillStyle = color; ctx.fillRect(MARGIN + index * 82, 28, 72, 9) })
+      ctx.fillStyle = '#67E8F9'
+      ctx.font = '800 18px Arial, sans-serif'
+      ctx.fillText('PRINT STUDIO  /  PRODUCTION DESK', MARGIN, 45)
+    }
   } else {
     ctx.fillStyle = accent
     ctx.fillRect(0, 0, WIDTH, 16)
@@ -210,7 +221,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.textAlign = 'right'
   ctx.fillStyle = darkHeader ? '#FFFFFF' : accent
   ctx.font = '900 54px Arial, sans-serif'
-  ctx.fillText(doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', WIDTH - MARGIN, 90)
+  ctx.fillText(printStudio ? (doc.type === 'receipt' ? 'PRINT RECEIPT' : doc.type === 'estimate' ? 'PRINT QUOTATION' : 'PRINT INVOICE') : doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', WIDTH - MARGIN, 90)
   ctx.fillStyle = headerMuted
   ctx.font = '22px Arial, sans-serif'
   ctx.fillText(`NO. ${doc.doc_number}`, WIDTH - MARGIN, 135)
@@ -264,6 +275,58 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillText(`Issue date: ${doc.issue_date}`, metaX, y + 112)
   ctx.fillText(`Due date: ${doc.due_date || 'On receipt'}`, metaX, y + 144)
   y += infoH + 48
+
+  if (printStudio && printReference) {
+    const format = doc.print_format || 'portrait'
+    const refSize = format === 'round'
+      ? { width: 260, height: 260 }
+      : format === 'oval'
+        ? { width: 360, height: 220 }
+        : format === 'portrait'
+          ? { width: 240, height: 320 }
+          : { width: 360, height: 225 }
+    const panelHeight = refSize.height + 118
+    ctx.fillStyle = '#F1F7F7'
+    roundRect(ctx, MARGIN, y, WIDTH - MARGIN * 2, panelHeight, 18)
+    ctx.fill()
+    ctx.fillStyle = '#0E8A91'
+    ctx.font = '900 20px Arial, sans-serif'
+    ctx.fillText('ARTWORK REFERENCE', MARGIN + 26, y + 38)
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#334155'
+    ctx.font = '800 18px Arial, sans-serif'
+    ctx.fillText(`FORMAT: ${format.toUpperCase()}`, WIDTH - MARGIN - 26, y + 38)
+    ctx.textAlign = 'left'
+    const refX = MARGIN + 30
+    const refY = y + 64
+    ctx.save()
+    ctx.beginPath()
+    if (format === 'round') ctx.arc(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, 0, Math.PI * 2)
+    else if (format === 'oval') ctx.ellipse(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, refSize.height / 2, 0, 0, Math.PI * 2)
+    else roundRect(ctx, refX, refY, refSize.width, refSize.height, 14)
+    ctx.clip()
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(refX, refY, refSize.width, refSize.height)
+    const refScale = Math.min(refSize.width / printReference.width, refSize.height / printReference.height)
+    const refDrawW = printReference.width * refScale
+    const refDrawH = printReference.height * refScale
+    ctx.drawImage(printReference, refX + (refSize.width - refDrawW) / 2, refY + (refSize.height - refDrawH) / 2, refDrawW, refDrawH)
+    ctx.restore()
+    ctx.fillStyle = '#172033'
+    ctx.font = '800 25px Arial, sans-serif'
+    ctx.fillText('Customer project reference', refX + refSize.width + 34, refY + 58)
+    ctx.fillStyle = '#64748B'
+    ctx.font = '22px Arial, sans-serif'
+    drawWrapped(ctx, 'Artwork supplied for print production. Use this reference when preparing the job.', refX + refSize.width + 34, refY + 100, WIDTH - MARGIN - (refX + refSize.width + 60), 30)
+    ctx.strokeStyle = '#CBD5E1'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    if (format === 'round') ctx.arc(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, 0, Math.PI * 2)
+    else if (format === 'oval') ctx.ellipse(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, refSize.height / 2, 0, 0, Math.PI * 2)
+    else roundRect(ctx, refX, refY, refSize.width, refSize.height, 14)
+    ctx.stroke()
+    y += panelHeight + 38
+  }
 
   const tableX = MARGIN
   const tableW = WIDTH - MARGIN * 2

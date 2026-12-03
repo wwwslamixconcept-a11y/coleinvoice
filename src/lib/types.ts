@@ -6,6 +6,8 @@ export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 
 export type PaidPlanType = 'monthly' | 'lifetime'
 
+export type PrintFormat = 'round' | 'oval' | 'portrait' | 'landscape'
+
 export interface LineItem {
   id: string
   name?: string
@@ -40,6 +42,8 @@ export interface DocumentData {
   payment_method?: string
   paid_stamp?: boolean
   amount_paid?: number
+  print_reference_image_url?: string | null
+  print_format?: PrintFormat
   notes: string
   status: string
   created_at: string

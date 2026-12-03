@@ -7,10 +7,8 @@ import { InvoicePreview } from './InvoicePreview'
 import { Sheet } from './WorkspaceUI'
 
 type Template = (typeof TEMPLATES)[number]
-const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing'] as const
+const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing'] as const
 
-// Realistic sample data makes every card preview the same invoice content in a different layout.
-// This is display-only and is never saved to Supabase.
 const PREVIEW_DOCUMENT: DocumentData = {
   id: 'template-preview',
   user_id: '',
@@ -40,6 +38,8 @@ const PREVIEW_DOCUMENT: DocumentData = {
   shipping: 0,
   payment_method: 'Bank transfer · Details supplied on request',
   paid_stamp: true,
+  print_reference_image_url: null,
+  print_format: 'portrait',
   notes: 'Payment due within fourteen days. Thank you for your business.',
   status: 'sent',
   created_at: '2026-12-01T00:00:00.000Z',
@@ -141,9 +141,7 @@ export default function TemplateGallery({
             <p className="font-bold text-slate-900">Unlock all Pro invoice designs</p>
             <p className="text-sm text-slate-600">Get the full collection of distinctive professional layouts.</p>
           </div>
-          <Link to="/pricing" onClick={onClose} className="btn-primary shrink-0">
-            Explore Premium
-          </Link>
+          <Link to="/pricing" onClick={onClose} className="btn-primary shrink-0">Explore Premium</Link>
         </div>
       )}
     </Sheet>

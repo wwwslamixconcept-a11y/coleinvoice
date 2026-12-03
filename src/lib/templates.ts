@@ -125,11 +125,20 @@ export const TEMPLATES = [
     category: 'Housing',
     layout: 'blueprint',
   },
+  {
+    id: 'print-studio',
+    name: 'Print Studio',
+    description: 'A production-focused invoice with artwork references and print formats.',
+    color: '#0E8A91',
+    premium: true,
+    category: 'Printing',
+    layout: 'corporate',
+  },
 ] as const
 
 export type TemplateId = (typeof TEMPLATES)[number]['id']
 export type TemplateLayout = (typeof TEMPLATES)[number]['layout']
-export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing'
+export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing' | 'Printing'
 
 export function templateFor(id?: string) {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]

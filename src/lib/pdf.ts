@@ -1,7 +1,7 @@
 import { brandLogoPng } from './brand'
 import { templateFor } from './templates'
 import { jsPDF } from 'jspdf'
-import type { DocumentData } from './types'
+import type { DocumentData, PrintFormat } from './types'
 import { calculateTotal } from './calculations'
 
 type RGB = [number, number, number]
@@ -28,9 +28,55 @@ function documentTitle(doc: DocumentData): string {
   return doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE'
 }
 
-export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): jsPDF {
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+async function loadPrintReferenceData(url: string, format: PrintFormat): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () => {
+      try {
+        const dimensions = format === 'round'
+          ? { width: 720, height: 720 }
+          : format === 'oval'
+            ? { width: 900, height: 540 }
+            : format === 'portrait'
+              ? { width: 600, height: 800 }
+              : { width: 900, height: 560 }
+        const canvas = document.createElement('canvas')
+        canvas.width = dimensions.width
+        canvas.height = dimensions.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('Could not prepare the print reference image.')
+        context.save()
+        context.beginPath()
+        if (format === 'round') {
+          context.arc(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) / 2, 0, Math.PI * 2)
+        } else if (format === 'oval') {
+          context.ellipse(canvas.width / 2, canvas.height / 2, canvas.width / 2, canvas.height / 2, 0, 0, Math.PI * 2)
+        } else {
+          context.rect(0, 0, canvas.width, canvas.height)
+        }
+        context.clip()
+        const ratio = Math.min(canvas.width / image.width, canvas.height / image.height)
+        const drawWidth = image.width * ratio
+        const drawHeight = image.height * ratio
+        context.drawImage(image, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight)
+        context.restore()
+        resolve(canvas.toDataURL('image/png'))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    image.onerror = () => reject(new Error('The print reference image could not be loaded. Please re-upload it and try again.'))
+    image.src = url
+  })
+}
+
+export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
+  const printReferenceDataUrl = template.id === 'print-studio' && doc.print_reference_image_url
+    ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')
+    : null
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
   const layout = template.layout
   const accent = rgb(template.color)
   const navy: RGB = [23,  52, 73]
@@ -106,6 +152,23 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
 
   function drawHeader(): number {
     const title = documentTitle(doc)
+    if (template.id === 'print-studio') {
+      setFill([17, 24, 39])
+      pdf.rect(0, 0, PAGE_W, 62, 'F')
+      const stripColors: RGB[] = [[0, 173, 239], [236, 0, 140], [255, 242, 0], [255, 255, 255]]
+      stripColors.forEach((color, index) => { setFill(color); pdf.rect(MARGIN + index * 12, 9, 12, 2.2, 'F') })
+      setText([103, 232, 249])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(6.5)
+      pdf.text('PRINT STUDIO  /  PRODUCTION DESK', MARGIN, 17)
+      const businessBottom = drawBusiness(MARGIN, 23, 92, true)
+      setText([255, 255, 255])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(22)
+      pdf.text('PRINT INVOICE', RIGHT, 29, { align: 'right' })
+      drawMeta(RIGHT - 54, 35, true, 54)
+      return Math.max(68, businessBottom + 8)
+    }
     switch (layout) {
       case 'ocean': {
         setText(accent)
@@ -253,7 +316,7 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
       pdf.line(leftX, top + blockHeight, RIGHT, top + blockHeight)
     }
 
-    const billLabel = doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
+    const billLabel = template.id === 'print-studio' ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
     setText(accent)
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(7)
@@ -290,6 +353,42 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
       metaY += 5
     })
     return top + blockHeight + 8
+  }
+
+  function drawPrintReference(top: number): number {
+    if (!printReferenceDataUrl) return top
+    const format = doc.print_format || 'portrait'
+    const dimensions = format === 'round'
+      ? { width: 34, height: 34 }
+      : format === 'oval'
+        ? { width: 52, height: 31 }
+        : format === 'portrait'
+          ? { width: 34, height: 45 }
+          : { width: 52, height: 32 }
+    const panelHeight = dimensions.height + 19
+    if (top + panelHeight > PAGE_H - 28) { pdf.addPage(); top = MARGIN }
+    setFill([246, 249, 251])
+    pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'F')
+    setText(accent)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7)
+    pdf.text('ARTWORK REFERENCE', MARGIN + 4, top + 6)
+    setText(muted)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(6.5)
+    pdf.text(`FORMAT: ${format.toUpperCase()}`, RIGHT - 4, top + 6, { align: 'right' })
+    const imageX = MARGIN + 4
+    const imageY = top + 10
+    pdf.addImage(printReferenceDataUrl, 'PNG', imageX, imageY, dimensions.width, dimensions.height, undefined, 'FAST')
+    setText(ink)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8)
+    pdf.text('Customer project reference', imageX + dimensions.width + 8, imageY + 8)
+    setText(muted)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7)
+    pdf.text(pdf.splitTextToSize('Artwork supplied for print production. Use this reference when preparing the job.', CONTENT_W - dimensions.width - 24), imageX + dimensions.width + 8, imageY + 14)
+    return top + panelHeight + 7
   }
 
   const tableX = MARGIN
@@ -493,6 +592,7 @@ export function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteU
   // Layout-specific masthead and information grid.
   y = drawHeader()
   y = drawInfoBlocks(y)
+  if (template.id === 'print-studio') y = drawPrintReference(y)
   y = drawItems(y)
   y = drawTotals(y + 1)
 

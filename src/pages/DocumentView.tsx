@@ -156,7 +156,7 @@ export default function DocumentView() {
       if (templateFor(doc.template_id).premium && !subscription.is_premium) {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
-      const pdf = generatePDF(doc, !subscription.is_premium, window.location.origin)
+      const pdf = await generatePDF(doc, !subscription.is_premium, window.location.origin)
       const file = new File([pdf.output('blob')], `${doc.doc_number}.pdf`, { type: 'application/pdf' })
       const result = await recordPdfDownload()
       if (!result) throw new Error('Could not verify your PDF allowance. Check your connection and try again.')

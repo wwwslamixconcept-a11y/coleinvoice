@@ -1,25 +1,25 @@
-ColeInvoice — Designed Plain Manual Template Update
+ColeInvoice — Designed Manual Template (Syntax-Corrected)
 
-This replaces the previous overly blank manual layout with a designed, print-ready
-manual invoice/receipt/estimate.
+This ZIP replaces the six source files from the previous Designed Manual Template ZIP.
+The TypeScript syntax error in src/lib/templates.ts line 168 has been corrected:
+'Printing | 'Manual'  ->  'Printing' | 'Manual'
 
-Behaviour:
-- Bill From displays the document's editable sender fields:
-  from_name, from_address, from_phone and from_email.
-- The logo is shown as a circular logo where available.
-- Bill From can be edited in the existing Bill From editor in ColeInvoice.
-- Bill To / Received From remains blank for handwriting.
-- Document number and dates remain blank for handwriting.
-- Item/service rows, description, quantity, unit price and amount remain blank.
-- Payment method, notes, summary values and signatures remain blank.
-- The title follows the selected document type (Invoice, Receipt or Estimate).
-- Existing manual template catalogue entry, Manual category and routing are retained.
-- Existing DocumentEditor TypeScript safe-access fixes and Brand Services integration
-  are retained from the previous manual template patch.
+The designed manual template behaviour remains:
+- Bill From displays saved sender details and can be edited in the existing Bill From editor.
+- Bill To / Received From, document number, dates, line items, prices, totals,
+  payment details and signatures remain blank for handwriting.
+- Logo is displayed circularly when available.
+- Invoice, Receipt and Estimate headings follow the document type.
 
 Apply:
-1. Extract this ZIP into the root of your ColeInvoice repository.
-2. Allow it to replace the matching files.
+1. Extract this ZIP into the root of your existing ColeInvoice repository.
+2. Allow the files to replace the matching files.
 3. Commit and push to GitHub main.
 
 No SQL migration is required.
+
+Verification:
+- ZIP integrity checked.
+- Corrected TemplateCategory declaration checked.
+- This patch corrects the syntax error reported in the supplied Vercel log.
+- A full Vercel build still needs to run against your complete repository after push.

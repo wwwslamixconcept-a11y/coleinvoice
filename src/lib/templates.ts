@@ -165,7 +165,7 @@ export const TEMPLATES = [
 
 export type TemplateId = (typeof TEMPLATES)[number]['id']
 export type TemplateLayout = (typeof TEMPLATES)[number]['layout']
-export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing' | 'Printing | 'Manual'
+export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing' | 'Printing' | 'Manual'
 
 export function templateFor(id?: string) {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]

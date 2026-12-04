@@ -133,6 +133,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const supportsPrintReference = printStudio || printWorks
   const accent = template.color || '#204ED8'
   const printReference = supportsPrintReference && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
+  const printWorksMachine = printWorks ? await loadLogo('/print-works-machine.svg') : null
   if (supportsPrintReference && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
   const total = calculateTotal(doc).total
   const amountPaid = doc.type === 'invoice'
@@ -168,18 +169,30 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillRect(0, 0, WIDTH, estimatedHeight)
 
   // Accent masthead adapts to the existing template family.
-  const darkHeader = printStudio || ['midnight', 'prism'].includes(template.layout)
+  const darkHeader = printStudio || printWorks || ['midnight', 'prism'].includes(template.layout)
   if (darkHeader) {
-    ctx.fillStyle = printStudio ? '#111827' : template.layout === 'midnight' ? '#142A3A' : accent
+    ctx.fillStyle = printStudio ? '#111827' : printWorks ? '#0B1F3D' : template.layout === 'midnight' ? '#142A3A' : accent
     ctx.fillRect(0, 0, WIDTH, 285)
-    ctx.fillStyle = accent
+    ctx.fillStyle = printWorks ? '#4CC4E8' : accent
     ctx.fillRect(0, 275, WIDTH, 10)
+    if (printWorks && printWorksMachine) {
+      ctx.save()
+      ctx.globalAlpha = 0.24
+      ctx.drawImage(printWorksMachine, 590, 25, 520, 237)
+      ctx.restore()
+    }
     if (printStudio) {
       const bars = ['#00ADEF', '#EC008C', '#FFF200', '#FFFFFF']
       bars.forEach((color, index) => { ctx.fillStyle = color; ctx.fillRect(MARGIN + index * 82, 28, 72, 9) })
       ctx.fillStyle = '#67E8F9'
       ctx.font = '800 18px Arial, sans-serif'
       ctx.fillText('PRINT STUDIO  /  PRODUCTION DESK', MARGIN, 45)
+    } else if (printWorks) {
+      const bars = ['#4CC4E8', '#83A9D3', '#BBD0E7', '#FFFFFF']
+      bars.forEach((color, index) => { ctx.fillStyle = color; ctx.fillRect(MARGIN + index * 62, 28, 52, 8) })
+      ctx.fillStyle = '#D9E8FA'
+      ctx.font = '800 18px Arial, sans-serif'
+      ctx.fillText('PRINT PRODUCTION  /  LARGE FORMAT  /  FINISHING', MARGIN, 52)
     }
   } else {
     ctx.fillStyle = accent
@@ -235,7 +248,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const colGap = 28
   const colW = (WIDTH - MARGIN * 2 - colGap) / 2
   const infoH = 170
-  ctx.fillStyle = '#F6F8FC'
+  ctx.fillStyle = printWorks ? '#EEF4FB' : '#F6F8FC'
   roundRect(ctx, MARGIN, y, colW, infoH, 16)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
@@ -391,14 +404,14 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     const mockupX = MARGIN
     const mockupW = WIDTH - MARGIN * 2 - summaryW - 24
     const mockupH = 220
-    ctx.fillStyle = '#F1F5FF'
+    ctx.fillStyle = '#EEF4FB'
     roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
     ctx.fill()
-    ctx.strokeStyle = '#D8E3FF'
+    ctx.strokeStyle = '#CAD9EC'
     ctx.lineWidth = 2
     roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
     ctx.stroke()
-    ctx.fillStyle = '#2457E8'
+    ctx.fillStyle = '#173D6A'
     ctx.font = '900 19px Arial, sans-serif'
     ctx.fillText('PROJECT MOCKUP', mockupX + 22, mockupTop + 34)
 
@@ -445,7 +458,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     ctx.fillText(formatCurrency(amount, doc.currency), WIDTH - MARGIN, y)
     y += 42
   })
-  ctx.fillStyle = printWorks ? '#FF8247' : darkHeader ? '#142A3A' : accent
+  ctx.fillStyle = printWorks ? '#0B1F3D' : darkHeader ? '#142A3A' : accent
   roundRect(ctx, summaryX, y, summaryW, 86, 12)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'

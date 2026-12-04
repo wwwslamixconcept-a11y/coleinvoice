@@ -71,8 +71,31 @@ async function loadPrintReferenceData(url: string, format: PrintFormat): Promise
   })
 }
 
+async function loadPrintWorksMachineData(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = 1200
+        canvas.height = 560
+        const context = canvas.getContext('2d')
+        if (!context) return resolve(null)
+        context.globalAlpha = 0.24
+        context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/png'))
+      } catch {
+        resolve(null)
+      }
+    }
+    image.onerror = () => resolve(null)
+    image.src = '/print-works-machine.svg'
+  })
+}
+
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
+  const printWorksMachineDataUrl = template.id === 'print-works' ? await loadPrintWorksMachineData() : null
   const printReferenceDataUrl = ['print-studio', 'print-works'].includes(template.id) && doc.print_reference_image_url
     ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')
     : null
@@ -170,27 +193,22 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       return Math.max(68, businessBottom + 8)
     }
     if (template.id === 'print-works') {
-      setFill([36, 87, 232])
+      setFill([11, 31, 61])
       pdf.rect(0, 0, PAGE_W, 66, 'F')
-      const colourBars: RGB[] = [[32, 199, 232], [240, 75, 154], [255, 212, 59], [255, 130, 71]]
+      const colourBars: RGB[] = [[76, 196, 232], [131, 169, 211], [187, 208, 231], [255, 255, 255]]
       colourBars.forEach((color, index) => {
         setFill(color)
         pdf.rect(index * (PAGE_W / 4), 0, PAGE_W / 4, 2.8, 'F')
       })
+      if (printWorksMachineDataUrl) {
+        try {
+          pdf.addImage(printWorksMachineDataUrl, 'PNG', 100, 8, 100, 46, undefined, 'FAST')
+        } catch {
+          // Keep the invoice readable if a browser cannot rasterize the decorative machine overlay.
+        }
+      }
 
-      // Subtle line-art wide-format printer watermark, separate from the original Print Studio masthead.
-      setDraw([78, 128, 255])
-      pdf.setLineWidth(0.9)
-      pdf.roundedRect(103, 13, 45, 26, 2, 2, 'S')
-      pdf.line(108, 20, 143, 20)
-      pdf.line(112, 20, 112, 32)
-      pdf.line(139, 20, 139, 32)
-      pdf.roundedRect(119, 23, 18, 9, 1, 1, 'S')
-      pdf.line(110, 39, 141, 39)
-      pdf.line(116, 39, 116, 45)
-      pdf.line(135, 39, 135, 45)
-
-      setText([220, 235, 255])
+      setText([217, 232, 250])
       pdf.setFont('helvetica', 'bold')
       pdf.setFontSize(6.5)
       pdf.text('PRINT PRODUCTION  /  LARGE FORMAT  /  FINISHING', MARGIN, 17)
@@ -200,7 +218,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.setFontSize(22)
       pdf.text(title, RIGHT, 29, { align: 'right' })
       drawMeta(RIGHT - 54, 35, true, 54)
-      setFill([255, 130, 71])
+      setFill([76, 196, 232])
       pdf.rect(0, 63, PAGE_W, 3, 'F')
       return Math.max(71, businessBottom + 8)
     }
@@ -529,11 +547,11 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     if (hasPrintWorksMockup && printReferenceDataUrl) {
       const mockupX = MARGIN
       const mockupW = 92
-      setFill([239, 244, 255])
+      setFill([238, 244, 251])
       pdf.roundedRect(mockupX, top, mockupW, mockupHeight, 2, 2, 'F')
-      setDraw([205, 219, 255])
+      setDraw([202, 217, 236])
       pdf.roundedRect(mockupX, top, mockupW, mockupHeight, 2, 2, 'S')
-      setText([36, 87, 232])
+      setText([23, 61, 106])
       pdf.setFont('helvetica', 'bold')
       pdf.setFontSize(6)
       pdf.text('PROJECT MOCKUP', mockupX + 4, top + 6)
@@ -580,7 +598,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       currentY += 6
     })
     const balance = doc.type === 'invoice' ? Math.max(0, total - amountPaid) : total
-    const totalFill: RGB = template.id === 'print-works' ? [255, 130, 71] : layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
+    const totalFill: RGB = template.id === 'print-works' ? [11, 31, 61] : layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
     setFill(totalFill)
     pdf.roundedRect(panelX + 2, currentY - 1, panelW - 4, 9, 1.5, 1.5, 'F')
     setText([255, 255, 255])

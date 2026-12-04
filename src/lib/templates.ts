@@ -137,8 +137,8 @@ export const TEMPLATES = [
   {
     id: 'print-works',
     name: 'Print Works',
-    description: 'A bright, modern print-business invoice with a large-format press graphic and project mockup.',
-    color: '#2457E8',
+    description: 'A premium deep-navy print-business invoice with a large-format press overlay and project mockup.',
+    color: '#173D6A',
     premium: true,
     category: 'Printing',
     layout: 'corporate',

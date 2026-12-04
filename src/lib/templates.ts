@@ -134,6 +134,24 @@ export const TEMPLATES = [
     category: 'Printing',
     layout: 'corporate',
   },
+  {
+    id: 'print-works',
+    name: 'Print Works',
+    description: 'A bright, modern print-business invoice with a large-format press graphic and project mockup.',
+    color: '#2457E8',
+    premium: true,
+    category: 'Printing',
+    layout: 'corporate',
+  },
+  {
+    id: 'photoshoot',
+    name: 'Photoshoot',
+    description: 'A premium photography-studio invoice with a camera-led editorial design.',
+    color: '#A67C52',
+    premium: true,
+    category: 'Creative',
+    layout: 'corporate',
+  },
 ] as const
 
 export type TemplateId = (typeof TEMPLATES)[number]['id']

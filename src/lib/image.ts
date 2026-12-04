@@ -221,7 +221,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.textAlign = 'right'
   ctx.fillStyle = darkHeader ? '#FFFFFF' : accent
   ctx.font = '900 54px Arial, sans-serif'
-  ctx.fillText(printStudio ? (doc.type === 'receipt' ? 'PRINT RECEIPT' : doc.type === 'estimate' ? 'PRINT QUOTATION' : 'PRINT INVOICE') : doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', WIDTH - MARGIN, 90)
+  ctx.fillText(doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', WIDTH - MARGIN, 90)
   ctx.fillStyle = headerMuted
   ctx.font = '22px Arial, sans-serif'
   ctx.fillText(`NO. ${doc.doc_number}`, WIDTH - MARGIN, 135)
@@ -380,9 +380,58 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const summaryRows: Array<[string, number]> = [['Subtotal', calculateTotal(doc).subtotal]]
   const totals = calculateTotal(doc)
   if (totals.discount > 0) summaryRows.push(['Discount', -totals.discount])
-  if (totals.tax > 0) summaryRows.push([`Tax (${doc.tax_rate}%)`, totals.tax])
+  if (totals.tax > 0) summaryRows.push(['Tax', totals.tax])
   if ((doc.shipping || 0) > 0) summaryRows.push(['Shipping', doc.shipping || 0])
   if (doc.type === 'invoice' && amountPaid > 0) summaryRows.push(['Amount paid', amountPaid])
+
+  const mockupTop = y
+  if (printWorks && printReference) {
+    const mockupX = MARGIN
+    const mockupW = WIDTH - MARGIN * 2 - summaryW - 24
+    const mockupH = 220
+    ctx.fillStyle = '#F1F5FF'
+    roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
+    ctx.fill()
+    ctx.strokeStyle = '#D8E3FF'
+    ctx.lineWidth = 2
+    roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
+    ctx.stroke()
+    ctx.fillStyle = '#2457E8'
+    ctx.font = '900 19px Arial, sans-serif'
+    ctx.fillText('PROJECT MOCKUP', mockupX + 22, mockupTop + 34)
+
+    const format = doc.print_format || 'portrait'
+    const refSize = format === 'round'
+      ? { width: 142, height: 142 }
+      : format === 'oval'
+        ? { width: 190, height: 114 }
+        : format === 'portrait'
+          ? { width: 108, height: 144 }
+          : { width: 190, height: 119 }
+    const refX = mockupX + 22
+    const refY = mockupTop + 54
+    ctx.save()
+    ctx.beginPath()
+    if (format === 'round') ctx.arc(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, 0, Math.PI * 2)
+    else if (format === 'oval') ctx.ellipse(refX + refSize.width / 2, refY + refSize.height / 2, refSize.width / 2, refSize.height / 2, 0, 0, Math.PI * 2)
+    else roundRect(ctx, refX, refY, refSize.width, refSize.height, 12)
+    ctx.clip()
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(refX, refY, refSize.width, refSize.height)
+    const refScale = Math.min(refSize.width / printReference.width, refSize.height / printReference.height)
+    const refDrawW = printReference.width * refScale
+    const refDrawH = printReference.height * refScale
+    ctx.drawImage(printReference, refX + (refSize.width - refDrawW) / 2, refY + (refSize.height - refDrawH) / 2, refDrawW, refDrawH)
+    ctx.restore()
+    ctx.fillStyle = '#1E2E55'
+    ctx.font = '800 22px Arial, sans-serif'
+    ctx.fillText('CUSTOMER', mockupX + 245, mockupTop + 105)
+    ctx.fillText('REFERENCE', mockupX + 245, mockupTop + 136)
+    ctx.fillStyle = '#64748B'
+    ctx.font = '20px Arial, sans-serif'
+    ctx.fillText(`FORMAT: ${format.toUpperCase()}`, mockupX + 245, mockupTop + 176)
+  }
+
   summaryRows.forEach(([label, amount]) => {
     ctx.fillStyle = '#64748B'
     ctx.font = '22px Arial, sans-serif'
@@ -394,7 +443,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     ctx.fillText(formatCurrency(amount, doc.currency), WIDTH - MARGIN, y)
     y += 42
   })
-  ctx.fillStyle = darkHeader ? '#142A3A' : accent
+  ctx.fillStyle = printWorks ? '#FF8247' : darkHeader ? '#142A3A' : accent
   roundRect(ctx, summaryX, y, summaryW, 86, 12)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
@@ -406,6 +455,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillText(formatCurrency(doc.type === 'invoice' ? balance : total, doc.currency), WIDTH - MARGIN - 22, y + 53)
   ctx.textAlign = 'left'
   y += 142
+  if (printWorks && printReference) y = Math.max(y, mockupTop + 244)
 
   if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
     const stampCenterY = y + (doc.status === 'paid' ? 75 : 46)

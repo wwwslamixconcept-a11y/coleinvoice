@@ -73,7 +73,7 @@ async function loadPrintReferenceData(url: string, format: PrintFormat): Promise
 
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
-  const printReferenceDataUrl = template.id === 'print-studio' && doc.print_reference_image_url
+  const printReferenceDataUrl = ['print-studio', 'print-works'].includes(template.id) && doc.print_reference_image_url
     ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')
     : null
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
@@ -165,9 +165,44 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       setText([255, 255, 255])
       pdf.setFont('helvetica', 'bold')
       pdf.setFontSize(22)
-      pdf.text('PRINT INVOICE', RIGHT, 29, { align: 'right' })
+      pdf.text(title, RIGHT, 29, { align: 'right' })
       drawMeta(RIGHT - 54, 35, true, 54)
       return Math.max(68, businessBottom + 8)
+    }
+    if (template.id === 'print-works') {
+      setFill([36, 87, 232])
+      pdf.rect(0, 0, PAGE_W, 66, 'F')
+      const colourBars: RGB[] = [[32, 199, 232], [240, 75, 154], [255, 212, 59], [255, 130, 71]]
+      colourBars.forEach((color, index) => {
+        setFill(color)
+        pdf.rect(index * (PAGE_W / 4), 0, PAGE_W / 4, 2.8, 'F')
+      })
+
+      // Subtle line-art wide-format printer watermark, separate from the original Print Studio masthead.
+      setDraw([78, 128, 255])
+      pdf.setLineWidth(0.9)
+      pdf.roundedRect(103, 13, 45, 26, 2, 2, 'S')
+      pdf.line(108, 20, 143, 20)
+      pdf.line(112, 20, 112, 32)
+      pdf.line(139, 20, 139, 32)
+      pdf.roundedRect(119, 23, 18, 9, 1, 1, 'S')
+      pdf.line(110, 39, 141, 39)
+      pdf.line(116, 39, 116, 45)
+      pdf.line(135, 39, 135, 45)
+
+      setText([220, 235, 255])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(6.5)
+      pdf.text('PRINT PRODUCTION  /  LARGE FORMAT  /  FINISHING', MARGIN, 17)
+      const businessBottom = drawBusiness(MARGIN, 23, 92, true)
+      setText([255, 255, 255])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(22)
+      pdf.text(title, RIGHT, 29, { align: 'right' })
+      drawMeta(RIGHT - 54, 35, true, 54)
+      setFill([255, 130, 71])
+      pdf.rect(0, 63, PAGE_W, 3, 'F')
+      return Math.max(71, businessBottom + 8)
     }
     switch (layout) {
       case 'ocean': {
@@ -316,7 +351,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.line(leftX, top + blockHeight, RIGHT, top + blockHeight)
     }
 
-    const billLabel = template.id === 'print-studio' ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
+    const billLabel = ['print-studio', 'print-works'].includes(template.id) ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
     setText(accent)
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(7)
@@ -484,10 +519,43 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     if (doc.type === 'invoice' && amountPaid > 0) rows.push(['Amount paid', amountPaid])
     else if (doc.type !== 'invoice' && doc.status === 'paid') rows.push(['Paid', total])
     const panelHeight = (rows.length + 1) * 6 + 8
-    if (top + panelHeight > PAGE_H - 35) {
+    const hasPrintWorksMockup = template.id === 'print-works' && Boolean(printReferenceDataUrl)
+    const mockupHeight = 42
+    if (top + Math.max(panelHeight, hasPrintWorksMockup ? mockupHeight : 0) > PAGE_H - 35) {
       pdf.addPage()
       top = MARGIN
     }
+
+    if (hasPrintWorksMockup && printReferenceDataUrl) {
+      const mockupX = MARGIN
+      const mockupW = 92
+      setFill([239, 244, 255])
+      pdf.roundedRect(mockupX, top, mockupW, mockupHeight, 2, 2, 'F')
+      setDraw([205, 219, 255])
+      pdf.roundedRect(mockupX, top, mockupW, mockupHeight, 2, 2, 'S')
+      setText([36, 87, 232])
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(6)
+      pdf.text('PROJECT MOCKUP', mockupX + 4, top + 6)
+      const format = doc.print_format || 'portrait'
+      const dimensions = format === 'round'
+        ? { width: 23, height: 23 }
+        : format === 'oval'
+          ? { width: 31, height: 18 }
+          : format === 'portrait'
+            ? { width: 18, height: 24 }
+            : { width: 31, height: 19 }
+      pdf.addImage(printReferenceDataUrl, 'PNG', mockupX + 4, top + 11, dimensions.width, dimensions.height, undefined, 'FAST')
+      setText(ink)
+      pdf.setFontSize(6.2)
+      pdf.text('CUSTOMER', mockupX + 42, top + 22)
+      pdf.text('REFERENCE', mockupX + 42, top + 27)
+      setText(muted)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(5.6)
+      pdf.text(format.toUpperCase(), mockupX + 42, top + 33)
+    }
+
     const panelX = RIGHT - 78
     const panelW = 78
     if (layout === 'midnight' || layout === 'prism') {
@@ -512,7 +580,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       currentY += 6
     })
     const balance = doc.type === 'invoice' ? Math.max(0, total - amountPaid) : total
-    const totalFill: RGB = layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
+    const totalFill: RGB = template.id === 'print-works' ? [255, 130, 71] : layout === 'midnight' ? accent : layout === 'prism' ? [17, 24, 39] : accent
     setFill(totalFill)
     pdf.roundedRect(panelX + 2, currentY - 1, panelW - 4, 9, 1.5, 1.5, 'F')
     setText([255, 255, 255])
@@ -521,7 +589,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     const totalLabel = doc.type === 'invoice' || doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : 'TOTAL PAID'
     pdf.text(totalLabel, panelX + 5, currentY + 4.8)
     pdf.text(money(balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
-    return currentY + 13
+    return Math.max(currentY + 13, hasPrintWorksMockup ? top + mockupHeight + 2 : 0)
   }
 
   function drawSignature(top: number): number {

@@ -70,7 +70,7 @@ export default function PrintStudioInvoicePreview({ doc }: { doc: DocumentData }
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="mb-2 text-[.64em] font-black uppercase tracking-[.24em] text-cyan-300">Print Studio · Production Desk</p>
-            <h2 className="text-[clamp(20px,3.8vw,32px)] font-black tracking-tight">{doc.type === 'receipt' ? 'PRINT RECEIPT' : doc.type === 'estimate' ? 'PRINT QUOTATION' : 'PRINT INVOICE'}</h2>
+            <h2 className="text-[clamp(20px,3.8vw,32px)] font-black tracking-tight">{doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE'}</h2>
             <p className="mt-1 text-[.76em] font-semibold text-white/65">JOB REF. {doc.doc_number}</p>
             <div className="mt-5 flex items-center gap-3">
               {doc.logo_url

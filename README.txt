@@ -1,22 +1,28 @@
-COLEINVOICE — BLANK TEMPLATE VERCEL BUILD FIX
-============================================
+COLEINVOICE — MANUAL TEMPLATE BUILD FIX
 
-Fixes the TypeScript build error:
-TS2741: Property 'blank' is missing in the InvoicePreviewBase layout registry.
+WHY THE BUILD FAILED
+The template is registered with id/layout `manual`, but the application still
+contains stale checks for `blank`. Also, the standard preview layout type
+incorrectly includes `manual`, even though ManualBlankInvoicePreview is rendered
+separately by InvoicePreview.tsx.
 
-The Blank Invoice already has its own dedicated renderer in:
-src/components/InvoicePreview.tsx -> BlankInvoicePreview.
+THIS PATCH FIXES ALL FOUR ERRORS IN THE LATEST VERCEL LOG:
+1. InvoicePreviewBase.tsx: exclude `manual` from StandardTemplateLayout.
+2. InvoicePreviewBase.tsx: use `manual` in the dedicated-renderer guard.
+3. image.ts: route manual image export using id `manual`.
+4. pdf.ts: route manual PDF export using id `manual`.
 
-This patch updates only src/components/InvoicePreviewBase.tsx:
-- Excludes the standalone 'blank' layout from the standard layout registry.
-- Adds a safe guard in case the blank layout is passed to the standard renderer.
-- Leaves the existing invoice layouts and BlankInvoicePreview routing unchanged.
+HOW TO APPLY (WINDOWS)
+1. Extract this ZIP directly into the root of your ColeInvoice project folder.
+   The folder you choose must contain the `src` folder.
+2. Double-click APPLY_MANUAL_TEMPLATE_FIX.bat.
+3. The script checks all four old lines before changing anything.
+4. It creates .bak backups and updates only the three affected source files.
+5. Review the changes, then commit and push to GitHub main.
 
-INSTALL
--------
-1. Extract this ZIP into the ROOT of your ColeInvoice repository.
-2. Allow src/components/InvoicePreviewBase.tsx to be replaced.
-3. Push the replacement file to GitHub main.
-4. Vercel should redeploy automatically.
-
-No SQL migration, package installation, or manual code editing is required.
+IMPORTANT
+- If the script says a line was not found, it makes no changes. Send that message
+  instead of trying to force the patch.
+- This patch does not modify SQL, database data, billing, or other templates.
+- It does not push to GitHub for you.
+- The next Vercel build is still required to verify the complete project compiles.

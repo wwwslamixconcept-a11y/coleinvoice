@@ -1,0 +1,20 @@
+--- a/src/components/InvoicePreviewBase.tsx
++++ b/src/components/InvoicePreviewBase.tsx
+@@
+-type StandardTemplateLayout = Exclude<TemplateLayout, 'blank'>
++type StandardTemplateLayout = Exclude<TemplateLayout, 'manual'>
+@@
+-  if (selected.layout === 'blank') return null
++  if (selected.layout === 'manual') return null
+
+--- a/src/lib/image.ts
++++ b/src/lib/image.ts
+@@
+-  if (templateFor(doc.template_id).id === 'blank') return generateBlankInvoiceImage(doc, includeWatermark)
++  if (templateFor(doc.template_id).id === 'manual') return generateBlankInvoiceImage(doc, includeWatermark)
+
+--- a/src/lib/pdf.ts
++++ b/src/lib/pdf.ts
+@@
+-  if (template.id === 'blank') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
++  if (template.id === 'manual') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)

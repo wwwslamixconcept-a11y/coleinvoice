@@ -11,7 +11,6 @@ import type { DocumentData, InvoicePayment } from '../lib/types'
 import { InvoicePreview } from '../components/InvoicePreview'
 import { ScreenHeader, Sheet, Notice, Field } from '../components/WorkspaceUI'
 import { templateFor } from '../lib/templates'
-import { buildInvoiceFileBaseName } from '../lib/fileName'
 
 type SheetName = 'status' | 'share' | 'download' | 'payment' | 'more' | ''
 const today = () => new Date().toISOString().slice(0, 10)
@@ -140,9 +139,9 @@ export default function DocumentView() {
       const file = await generateInvoiceImage(doc, !subscription.is_premium)
       const result = await deliverFile(file, action)
       setSheet('')
-      if (action === 'share' && result === 'downloaded') setNotice('JPEG created and downloaded. Sharing is not available in this browser.')
-      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the JPEG to Photos.')
-      else if (action === 'download') setNotice('Invoice downloaded as JPEG successfully.')
+      if (action === 'share' && result === 'downloaded') setNotice('Image created and downloaded. Sharing is not available in this browser.')
+      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the PNG to Photos.')
+      else if (action === 'download') setNotice('Invoice image downloaded successfully.')
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Image export failed.')
     } finally { setBusy(false) }
@@ -158,8 +157,7 @@ export default function DocumentView() {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
       const pdf = await generatePDF(doc, !subscription.is_premium, window.location.origin)
-      const fileBaseName = buildInvoiceFileBaseName(doc.to_name, doc.doc_number)
-      const file = new File([pdf.output('blob')], `${fileBaseName}.pdf`, { type: 'application/pdf' })
+      const file = new File([pdf.output('blob')], `${doc.doc_number}.pdf`, { type: 'application/pdf' })
       const result = await recordPdfDownload()
       if (!result) throw new Error('Could not verify your PDF allowance. Check your connection and try again.')
       if (!result.allowed) {
@@ -299,17 +297,25 @@ export default function DocumentView() {
   const amountPaid = doc.type === 'invoice' ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0))) : 0
   const balance = Math.max(0, total - amountPaid)
   const isInvoice = doc.type === 'invoice'
+  const isBlankTemplate = doc.template_id === 'blank'
   const hasRecordedPayment = amountPaid > 0
   const pdfDisabled = usageLoading || !pdfUsage || !pdfUsage.allowed
   const statusLabel = doc.status.replace(/_/g, ' ')
 
   return <div className="mx-auto max-w-5xl px-4 pb-5">
-    <ScreenHeader title={doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
+    <ScreenHeader title={isBlankTemplate ? 'Blank Invoice' : doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
     <div className={`grid gap-5 ${zoom ? '' : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}>
       <div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
       <div className="space-y-3">
         {notice && <Notice>{notice}</Notice>}
         <section className="workspace-card p-5">
+          {isBlankTemplate ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="font-bold text-slate-900">Blank printable invoice</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">All writing spaces are empty. Download the PDF for printing, or download the image for a quick copy. No business profile or customer information is added.</p>
+            </div>
+          ) : (
+            <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-slate-500">{doc.due_date ? `Due ${doc.due_date}` : 'Due on receipt'}</span>
             <button className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${doc.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : doc.status === 'partially_paid' ? 'bg-amber-50 text-amber-800' : doc.status === 'unpaid' ? 'bg-rose-50 text-rose-700' : 'bg-brand-50 text-brand-700'}`} onClick={() => setSheet('status')}>{statusLabel} ▾</button>
@@ -327,6 +333,8 @@ export default function DocumentView() {
             {doc.status === 'paid' && <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700"><CheckCircle2 size={15}/> Fully paid</p>}
           </div>}
           <p className="mt-3 text-xs text-slate-500">Delivery status is not tracked by the app.</p>
+            </>
+          )}
           <button disabled={busy} className="btn-primary mt-5 w-full" onClick={() => void openExportSheet('share')}><Share2 size={19}/> Share {title}</button>
           <div className="mt-6 grid grid-cols-5 gap-1">
             <Action icon={<Download size={20}/>} label="Download" onClick={() => void openExportSheet('download')}/>
@@ -337,7 +345,7 @@ export default function DocumentView() {
           </div>
         </section>
 
-        {isInvoice && <section className="workspace-card p-5">
+        {isInvoice && !isBlankTemplate && <section className="workspace-card p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Payment history</h2><span className="text-xs text-slate-500">{payments.length} {payments.length === 1 ? 'payment' : 'payments'}</span></div>
           {payments.length ? <div className="mt-3 divide-y divide-slate-100">{payments.map(payment => <div key={payment.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-semibold">{formatCurrency(Number(payment.amount), doc.currency)}</p><p className="mt-1 text-xs text-slate-500">{new Date(payment.paid_at).toLocaleDateString()} {payment.method ? `· ${payment.method}` : ''}</p>{payment.reference && <p className="mt-1 truncate text-xs text-slate-400">Ref: {payment.reference}</p>}</div><span className="text-xs font-semibold text-emerald-700">Received</span></div>)}</div> : <p className="mt-3 text-sm text-slate-500">{doc.status === 'paid' && amountPaid > 0 ? 'This invoice was already marked Paid before payment history was added. New payment records will appear here.' : 'No payments have been recorded yet.'}</p>}
         </section>}
@@ -371,7 +379,7 @@ export default function DocumentView() {
       <div className="space-y-3">
         <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void exportImage(sheet === 'share' ? 'share' : 'download')}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-600"><FileImage size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as JPEG' : 'Download as JPEG'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality JPEG · 95% quality · Unlimited</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as Image' : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality PNG · Unlimited</span></span>
           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
         </button>
 
@@ -382,7 +390,7 @@ export default function DocumentView() {
         </button>
         {usageError && <Notice>{usageError}</Notice>}
         {pdfUsage && !pdfUsage.is_premium && pdfUsage.remaining <= 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Monthly PDF limit reached.</strong><p className="mt-1">Your {pdfUsage.limit} monthly PDF exports have been used. Image downloads and sharing remain unlimited.</p><Link to="/pricing" onClick={() => setSheet('')} className="mt-2 inline-flex font-bold underline">Explore Premium</Link></div>}
-        <p className="text-xs leading-5 text-slate-500">On iPhone, the system share sheet opens for file saving. Choose Save Image for JPEG files or Save to Files for PDFs.</p>
+        <p className="text-xs leading-5 text-slate-500">On iPhone, the system share sheet opens for file saving. Choose Save Image for PNG files or Save to Files for PDFs.</p>
       </div>
     </Sheet>}
 

@@ -93,8 +93,141 @@ async function loadPrintWorksMachineData(): Promise<string | null> {
   })
 }
 
+
+function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): jsPDF {
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+  const left = 15
+  const right = 195
+  const ink: RGB = [32, 32, 32]
+  const muted: RGB = [85, 85, 85]
+  const rule: RGB = [119, 119, 119]
+  const setInk = (color: RGB) => pdf.setTextColor(color[0], color[1], color[2])
+  const setRule = (color: RGB = rule) => pdf.setDrawColor(color[0], color[1], color[2])
+  const writeLine = (label: string, x: number, y: number, width: number, labelWidth: number) => {
+    setInk(muted)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7)
+    pdf.text(label, x, y)
+    setRule()
+    pdf.setLineWidth(0.22)
+    pdf.line(x + labelWidth, y + 0.5, x + width, y + 0.5)
+  }
+
+  setInk(ink)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(23)
+  pdf.text(doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', left, 25)
+
+  pdf.setFontSize(7)
+  pdf.text('INVOICE NO.', 128, 16)
+  pdf.text('DATE', 128, 24)
+  pdf.text('DUE DATE', 128, 32)
+  setRule()
+  pdf.setLineWidth(0.22)
+  pdf.line(151, 16.5, right, 16.5)
+  pdf.line(140, 24.5, right, 24.5)
+  pdf.line(146, 32.5, right, 32.5)
+  pdf.setLineWidth(0.55)
+  pdf.line(left, 38, right, 38)
+
+  const drawPartyBox = (x: number, heading: string) => {
+    const y = 47
+    const w = 87
+    const h = 42
+    setRule()
+    pdf.setLineWidth(0.25)
+    pdf.rect(x, y, w, h, 'S')
+    setInk(ink)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8)
+    pdf.text(heading, x + 3, y + 6)
+    pdf.setLineWidth(0.22)
+    pdf.line(x + 3, y + 9, x + w - 3, y + 9)
+    writeLine('Name', x + 3, y + 16, w - 6, 15)
+    writeLine('Address', x + 3, y + 23, w - 6, 18)
+    writeLine('Phone', x + 3, y + 30, w - 6, 15)
+    writeLine('Email', x + 3, y + 37, w - 6, 14)
+  }
+  drawPartyBox(15, 'BILL FROM')
+  drawPartyBox(108, 'BILL TO')
+
+  const tableX = 15
+  const tableY = 100
+  const columns = [15, 105, 127, 161, 195]
+  const headerH = 10
+  const rowH = 11
+  setInk(ink)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(7)
+  setRule(ink)
+  pdf.setLineWidth(0.5)
+  pdf.line(tableX, tableY, 195, tableY)
+  pdf.line(tableX, tableY + headerH, 195, tableY + headerH)
+  pdf.text('ITEM / DESCRIPTION', columns[0] + 2, tableY + 6.8)
+  pdf.text('QTY', (columns[1] + columns[2]) / 2, tableY + 6.8, { align: 'center' })
+  pdf.text('UNIT PRICE', (columns[2] + columns[3]) / 2, tableY + 6.8, { align: 'center' })
+  pdf.text('AMOUNT', (columns[3] + columns[4]) / 2, tableY + 6.8, { align: 'center' })
+  setRule()
+  pdf.setLineWidth(0.2)
+  for (let i = 1; i <= 7; i += 1) {
+    const y = tableY + headerH + i * rowH
+    pdf.line(tableX, y, 195, y)
+  }
+  columns.slice(1, -1).forEach(x => pdf.line(x, tableY, x, tableY + headerH + 7 * rowH))
+  pdf.setLineWidth(0.25)
+  pdf.line(tableX, tableY, tableX, tableY + headerH + 7 * rowH)
+  pdf.line(195, tableY, 195, tableY + headerH + 7 * rowH)
+
+  const lowerY = 198
+  setInk(ink)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(8)
+  pdf.text('PAYMENT DETAILS', 15, lowerY + 5)
+  writeLine('Bank', 15, lowerY + 14, 78, 13)
+  writeLine('Account Name', 15, lowerY + 23, 78, 25)
+  writeLine('Account No.', 15, lowerY + 32, 78, 24)
+
+  const summaryX = 112
+  const summaryW = 83
+  ;['Subtotal', 'Discount', 'Tax', 'Shipping'].forEach((label, index) => {
+    writeLine(label, summaryX, lowerY + 6 + index * 8, summaryW, 25)
+  })
+  setRule(ink)
+  pdf.setLineWidth(0.45)
+  pdf.line(summaryX, lowerY + 39, summaryX + summaryW, lowerY + 39)
+  writeLine('TOTAL', summaryX, lowerY + 47, summaryW, 18)
+
+  setInk(ink)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(8)
+  pdf.text('NOTES', 15, 255)
+  setRule()
+  pdf.setLineWidth(0.2)
+  pdf.line(15, 260, 195, 260)
+  pdf.line(15, 267, 195, 267)
+  setRule(ink)
+  pdf.setLineWidth(0.3)
+  pdf.line(15, 282, 83, 282)
+  pdf.line(111, 282, 195, 282)
+  setInk(muted)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(6.5)
+  pdf.text('DATE', 15, 287)
+  pdf.text('AUTHORIZED SIGNATURE', 111, 287)
+
+  if (needsWatermark) {
+    setInk([160, 160, 160])
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(5.5)
+    pdf.text('Created with ColeInvoice', 105, 292, { align: 'center' })
+    pdf.textWithLink(websiteUrl, 105, 295, { url: websiteUrl, align: 'center' })
+  }
+  return pdf
+}
+
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
+  if (template.id === 'blank') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
   const printWorksMachineDataUrl = template.id === 'print-works' ? await loadPrintWorksMachineData() : null
   const printReferenceDataUrl = ['print-studio', 'print-works'].includes(template.id) && doc.print_reference_image_url
     ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')

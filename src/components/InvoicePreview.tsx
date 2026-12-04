@@ -1,5 +1,4 @@
 import type { DocumentData } from '../lib/types'
-import './invoice-logo-round.css'
 import { calculateTotal } from '../lib/calculations'
 import { templateFor } from '../lib/templates'
 import { InvoicePreview as ExistingInvoicePreview } from './InvoicePreviewBase'
@@ -7,6 +6,7 @@ import PremiumInvoicePreview from './PremiumInvoicePreview'
 import PrintStudioInvoicePreview from './PrintStudioInvoicePreview'
 import PrintWorksInvoicePreview from './PrintWorksInvoicePreview'
 import PhotoshootInvoicePreview from './PhotoshootInvoicePreview'
+import BlankInvoicePreview from './BlankInvoicePreview'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
 
@@ -36,7 +36,9 @@ export function InvoicePreview({
 
   return (
     <div className="relative w-full">
-      {selected.id === 'print-studio' ? (
+      {selected.id === 'blank' ? (
+        <BlankInvoicePreview doc={doc}/>
+      ) : selected.id === 'print-studio' ? (
         <PrintStudioInvoicePreview doc={doc}/>
       ) : selected.id === 'print-works' ? (
         <PrintWorksInvoicePreview doc={doc}/>

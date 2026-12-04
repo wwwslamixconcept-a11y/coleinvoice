@@ -9,6 +9,15 @@ export const TEMPLATES = [
     layout: 'classic',
   },
   {
+    id: 'blank',
+    name: 'Blank Invoice',
+    description: 'A clean, unbranded invoice form designed for printing and completing by hand.',
+    color: '#FFFFFF',
+    premium: false,
+    category: 'Simple',
+    layout: 'blank',
+  },
+  {
     id: 'blue',
     name: 'Ocean',
     description: 'A crisp horizontal header with a cool blue finish.',

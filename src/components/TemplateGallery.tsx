@@ -8,7 +8,7 @@ import { Sheet } from './WorkspaceUI'
 import './template-gallery-responsive.css'
 
 type Template = (typeof TEMPLATES)[number]
-const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing'] as const
+const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing', 'Manual'] as const
 
 const PREVIEW_DOCUMENT: DocumentData = {
   id: 'template-preview',

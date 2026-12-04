@@ -9,15 +9,6 @@ export const TEMPLATES = [
     layout: 'classic',
   },
   {
-    id: 'blank',
-    name: 'Blank Invoice',
-    description: 'A clean, unbranded invoice form designed for printing and completing by hand.',
-    color: '#FFFFFF',
-    premium: false,
-    category: 'Simple',
-    layout: 'blank',
-  },
-  {
     id: 'blue',
     name: 'Ocean',
     description: 'A crisp horizontal header with a cool blue finish.',
@@ -146,8 +137,8 @@ export const TEMPLATES = [
   {
     id: 'print-works',
     name: 'Print Works',
-    description: 'A premium deep-navy print-business invoice with a large-format press overlay and project mockup.',
-    color: '#173D6A',
+    description: 'A bright, modern print-business invoice with a large-format press graphic and project mockup.',
+    color: '#2457E8',
     premium: true,
     category: 'Printing',
     layout: 'corporate',
@@ -161,11 +152,20 @@ export const TEMPLATES = [
     category: 'Creative',
     layout: 'corporate',
   },
+  {
+    id: 'manual',
+    name: 'Plain Manual',
+    description: 'A completely blank, print-ready invoice or receipt to fill in by hand.',
+    color: '#334155',
+    premium: false,
+    category: 'Manual',
+    layout: 'manual',
+  },
 ] as const
 
 export type TemplateId = (typeof TEMPLATES)[number]['id']
 export type TemplateLayout = (typeof TEMPLATES)[number]['layout']
-export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing' | 'Printing'
+export type TemplateCategory = 'Simple' | 'Classic' | 'Professional' | 'Creative' | 'Luxury' | 'Housing' | 'Printing | 'Manual'
 
 export function templateFor(id?: string) {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]

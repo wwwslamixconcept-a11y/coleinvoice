@@ -60,7 +60,8 @@ export default function DocumentEditor(){
  const total=calculateTotal(doc),title=doc.type.charAt(0).toUpperCase()+doc.type.slice(1),money=(n:number)=>formatCurrency(n,doc.currency),previewDoc={...doc,id:id||'',user_id:user?.id||'',created_at:'',updated_at:''} as DocumentData
  const textField=(label:string,key:'from_name'|'from_email'|'from_phone'|'from_address'|'doc_number'|'notes'|'payment_method',multiline=false)=><Field label={label}>{multiline?<textarea className="input-field min-h-24" value={doc[key]||''} onChange={e=>update(key,e.target.value)}/>:<input className="input-field" value={doc[key]||''} onChange={e=>update(key,e.target.value)}/>}</Field>
  const numberField=(label:string,key:'discount_value'|'tax_rate'|'shipping',max?:number)=>{
-  const value=amountDrafts[key]??(doc[key]>0?String(doc[key]):'')
+  const storedAmount=Number(doc[key]??0)
+  const value=amountDrafts[key]??(storedAmount>0?String(storedAmount):'')
   return <Field label={label}><input
    className="input-field"
    type="text"

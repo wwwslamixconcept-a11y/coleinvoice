@@ -5,7 +5,7 @@ import { templateFor, type TemplateLayout } from '../lib/templates'
 import { InvoicePaymentStamp } from './InvoicePaymentStamp'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
-type StandardTemplateLayout = Exclude<TemplateLayout, 'blank'>
+type StandardTemplateLayout = Exclude<TemplateLayout, 'manual'>
 type TableVariant = 'accent' | 'dark' | 'zebra' | 'minimal'
 type TotalVariant = 'standard' | 'accent' | 'dark' | 'outline'
 
@@ -367,7 +367,7 @@ export function InvoicePreview({ doc, totals = calculateTotal(doc), template }: 
   // Blank Invoice has its own dedicated renderer in InvoicePreview.tsx.
   // Keep it out of this standard layout registry so TypeScript does not
   // require a duplicate blank renderer here.
-  if (selected.layout === 'blank') return null
+  if (selected.layout === 'manual') return null
   const money = (amount: number) => formatCurrency(amount, doc.currency)
   return (
     <article

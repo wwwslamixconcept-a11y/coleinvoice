@@ -241,7 +241,7 @@ async function generateBlankInvoiceImage(doc: DocumentData, includeWatermark: bo
 }
 
 export async function generateInvoiceImage(doc: DocumentData, includeWatermark = true): Promise<File> {
-  if (templateFor(doc.template_id).id === 'blank') return generateBlankInvoiceImage(doc, includeWatermark)
+  if (templateFor(doc.template_id).id === 'manual') return generateBlankInvoiceImage(doc, includeWatermark)
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Image export is not supported by this browser.')

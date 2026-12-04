@@ -227,7 +227,7 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
 
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
-  if (template.id === 'blank') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
+  if (template.id === 'manual') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
   const printWorksMachineDataUrl = template.id === 'print-works' ? await loadPrintWorksMachineData() : null
   const printReferenceDataUrl = ['print-studio', 'print-works'].includes(template.id) && doc.print_reference_image_url
     ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')

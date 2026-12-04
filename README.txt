@@ -1,17 +1,29 @@
-ColeInvoice — Plain Manual template build fix
+COLEINVOICE — MANUAL TEMPLATE BUILD FIX
+Built from the latest source ZIP supplied in this conversation.
 
-Root cause:
-The template registry uses the ID/layout value "manual", but three code paths
-still compare against "blank". InvoicePreviewBase also excludes "blank" from
-the standard layout type, which does not exclude the actual "manual" layout.
-That mismatch causes the exact TypeScript errors in the Vercel log.
+This ZIP contains complete replacement source files (not scripts):
+- src/components/InvoicePreviewBase.tsx
+- src/lib/image.ts
+- src/lib/pdf.ts
 
-Apply:
-1. Extract this ZIP into the ColeInvoice project root (the folder containing src).
-2. Run APPLY_FIX.bat.
-3. Run `npm run build` locally.
-4. If the build passes, commit/push to main and let Vercel redeploy.
+Fixes:
+1. InvoicePreviewBase excludes the actual `manual` layout from the standard
+   layout registry because it is rendered by ManualBlankInvoicePreview.
+2. InvoicePreviewBase returns early for the actual `manual` layout.
+3. JPEG/image export dispatches the manual template using template ID `manual`.
+4. PDF export dispatches the manual template using template ID `manual`.
 
-No SQL is required. This changes TypeScript template routing only.
+The previous code checked for `blank` even though the current template catalogue
+defines both its ID and layout as `manual`. This caused the four TypeScript
+errors shown in the Vercel build log.
 
-The script makes backups and stops if the expected source text is not present.
+How to use:
+1. Download and extract this ZIP.
+2. In GitHub, upload/replace the three files at the exact paths shown under src/.
+3. Commit the changes to the `main` branch.
+4. Vercel will automatically build from GitHub.
+
+No SQL. No terminal. No npm build command.
+The ZIP's file contents and all four corrected references were checked.
+A successful Vercel deployment can only be confirmed after GitHub receives
+these files and Vercel runs its deployment.

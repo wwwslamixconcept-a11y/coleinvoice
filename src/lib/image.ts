@@ -129,9 +129,11 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
 
   const template = templateFor(doc.template_id)
   const printStudio = template.id === 'print-studio'
+  const printWorks = template.id === 'print-works'
+  const supportsPrintReference = printStudio || printWorks
   const accent = template.color || '#204ED8'
-  const printReference = printStudio && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
-  if (printStudio && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
+  const printReference = supportsPrintReference && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
+  if (supportsPrintReference && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
   const total = calculateTotal(doc).total
   const amountPaid = doc.type === 'invoice'
     ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0)))

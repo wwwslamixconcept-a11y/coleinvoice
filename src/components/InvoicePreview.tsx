@@ -1,4 +1,5 @@
 import type { DocumentData } from '../lib/types'
+import './invoice-logo-round.css'
 import { calculateTotal } from '../lib/calculations'
 import { templateFor } from '../lib/templates'
 import { InvoicePreview as ExistingInvoicePreview } from './InvoicePreviewBase'

@@ -11,6 +11,7 @@ import type { DocumentData, InvoicePayment } from '../lib/types'
 import { InvoicePreview } from '../components/InvoicePreview'
 import { ScreenHeader, Sheet, Notice, Field } from '../components/WorkspaceUI'
 import { templateFor } from '../lib/templates'
+import { buildInvoiceFileBaseName } from '../lib/fileName'
 
 type SheetName = 'status' | 'share' | 'download' | 'payment' | 'more' | ''
 const today = () => new Date().toISOString().slice(0, 10)
@@ -139,9 +140,9 @@ export default function DocumentView() {
       const file = await generateInvoiceImage(doc, !subscription.is_premium)
       const result = await deliverFile(file, action)
       setSheet('')
-      if (action === 'share' && result === 'downloaded') setNotice('Image created and downloaded. Sharing is not available in this browser.')
-      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the PNG to Photos.')
-      else if (action === 'download') setNotice('Invoice image downloaded successfully.')
+      if (action === 'share' && result === 'downloaded') setNotice('JPEG created and downloaded. Sharing is not available in this browser.')
+      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the JPEG to Photos.')
+      else if (action === 'download') setNotice('Invoice downloaded as JPEG successfully.')
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Image export failed.')
     } finally { setBusy(false) }
@@ -157,7 +158,8 @@ export default function DocumentView() {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
       const pdf = await generatePDF(doc, !subscription.is_premium, window.location.origin)
-      const file = new File([pdf.output('blob')], `${doc.doc_number}.pdf`, { type: 'application/pdf' })
+      const fileBaseName = buildInvoiceFileBaseName(doc.to_name, doc.doc_number)
+      const file = new File([pdf.output('blob')], `${fileBaseName}.pdf`, { type: 'application/pdf' })
       const result = await recordPdfDownload()
       if (!result) throw new Error('Could not verify your PDF allowance. Check your connection and try again.')
       if (!result.allowed) {
@@ -369,7 +371,7 @@ export default function DocumentView() {
       <div className="space-y-3">
         <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void exportImage(sheet === 'share' ? 'share' : 'download')}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-600"><FileImage size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as Image' : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality PNG · Unlimited</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as JPEG' : 'Download as JPEG'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality JPEG · 95% quality · Unlimited</span></span>
           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
         </button>
 
@@ -380,7 +382,7 @@ export default function DocumentView() {
         </button>
         {usageError && <Notice>{usageError}</Notice>}
         {pdfUsage && !pdfUsage.is_premium && pdfUsage.remaining <= 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Monthly PDF limit reached.</strong><p className="mt-1">Your {pdfUsage.limit} monthly PDF exports have been used. Image downloads and sharing remain unlimited.</p><Link to="/pricing" onClick={() => setSheet('')} className="mt-2 inline-flex font-bold underline">Explore Premium</Link></div>}
-        <p className="text-xs leading-5 text-slate-500">On iPhone, the system share sheet opens for file saving. Choose Save Image for PNG files or Save to Files for PDFs.</p>
+        <p className="text-xs leading-5 text-slate-500">On iPhone, the system share sheet opens for file saving. Choose Save Image for JPEG files or Save to Files for PDFs.</p>
       </div>
     </Sheet>}
 

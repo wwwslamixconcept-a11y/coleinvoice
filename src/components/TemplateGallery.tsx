@@ -5,6 +5,7 @@ import { TEMPLATES, type TemplateId, type TemplateCategory } from '../lib/templa
 import type { DocumentData } from '../lib/types'
 import { InvoicePreview } from './InvoicePreview'
 import { Sheet } from './WorkspaceUI'
+import './template-gallery-responsive.css'
 
 type Template = (typeof TEMPLATES)[number]
 const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing'] as const
@@ -98,7 +99,7 @@ export default function TemplateGallery({
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="template-gallery-grid">
         {visibleTemplates.map((template) => {
           const locked = template.premium && !premium
           const selected = current === template.id
@@ -117,14 +118,14 @@ export default function TemplateGallery({
               }}
               aria-label={`${template.name}${template.premium ? ', Pro template' : ''}${selected ? ', currently selected' : ''}`}
             >
-              <div className="relative">
+              <div className="relative min-w-0">
                 <TemplateThumbnail template={template}/>
                 {template.premium && (
                   <span className="template-pro-badge"><Crown size={11}/> PRO</span>
                 )}
                 {selected && <span className="template-selected-badge"><Check size={13}/> Selected</span>}
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-sm font-bold text-slate-900">{template.name}</span>
                 {selected && <Check size={16} className="shrink-0 text-emerald-600"/>}
               </div>

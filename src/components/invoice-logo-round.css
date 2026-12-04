@@ -1,0 +1,15 @@
+/* Circular uploaded business logos across all invoice template families. */
+.invoice-preview img[alt="Business logo"] {
+  box-sizing: border-box !important;
+  display: block !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  flex: 0 0 40px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 50% !important;
+  padding: 4px !important;
+  background: #ffffff !important;
+  object-fit: contain !important;
+}

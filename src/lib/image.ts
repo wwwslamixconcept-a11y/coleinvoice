@@ -1,6 +1,7 @@
 import type { DocumentData } from './types'
 import { calculateTotal, formatCurrency } from './calculations'
 import { templateFor } from './templates'
+import { buildInvoiceFileBaseName } from './fileName'
 
 const WIDTH = 1200
 const MARGIN = 76
@@ -130,11 +131,9 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const template = templateFor(doc.template_id)
   const printStudio = template.id === 'print-studio'
   const printWorks = template.id === 'print-works'
-  const supportsPrintReference = printStudio || printWorks
   const accent = template.color || '#204ED8'
-  const printReference = supportsPrintReference && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
-  const printWorksMachine = printWorks ? await loadLogo('/print-works-machine.svg') : null
-  if (supportsPrintReference && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
+  const printReference = (printStudio || printWorks) && doc.print_reference_image_url ? await loadLogo(doc.print_reference_image_url) : null
+  if ((printStudio || printWorks) && doc.print_reference_image_url && !printReference) throw new Error('The print reference image could not be loaded. Please re-upload it and try again.')
   const total = calculateTotal(doc).total
   const amountPaid = doc.type === 'invoice'
     ? Math.max(0, Number(doc.amount_paid ?? (doc.status === 'paid' ? total : 0)))
@@ -169,30 +168,18 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillRect(0, 0, WIDTH, estimatedHeight)
 
   // Accent masthead adapts to the existing template family.
-  const darkHeader = printStudio || printWorks || ['midnight', 'prism'].includes(template.layout)
+  const darkHeader = printStudio || ['midnight', 'prism'].includes(template.layout)
   if (darkHeader) {
-    ctx.fillStyle = printStudio ? '#111827' : printWorks ? '#0B1F3D' : template.layout === 'midnight' ? '#142A3A' : accent
+    ctx.fillStyle = printStudio ? '#111827' : template.layout === 'midnight' ? '#142A3A' : accent
     ctx.fillRect(0, 0, WIDTH, 285)
-    ctx.fillStyle = printWorks ? '#4CC4E8' : accent
+    ctx.fillStyle = accent
     ctx.fillRect(0, 275, WIDTH, 10)
-    if (printWorks && printWorksMachine) {
-      ctx.save()
-      ctx.globalAlpha = 0.24
-      ctx.drawImage(printWorksMachine, 590, 25, 520, 237)
-      ctx.restore()
-    }
     if (printStudio) {
       const bars = ['#00ADEF', '#EC008C', '#FFF200', '#FFFFFF']
       bars.forEach((color, index) => { ctx.fillStyle = color; ctx.fillRect(MARGIN + index * 82, 28, 72, 9) })
       ctx.fillStyle = '#67E8F9'
       ctx.font = '800 18px Arial, sans-serif'
       ctx.fillText('PRINT STUDIO  /  PRODUCTION DESK', MARGIN, 45)
-    } else if (printWorks) {
-      const bars = ['#4CC4E8', '#83A9D3', '#BBD0E7', '#FFFFFF']
-      bars.forEach((color, index) => { ctx.fillStyle = color; ctx.fillRect(MARGIN + index * 62, 28, 52, 8) })
-      ctx.fillStyle = '#D9E8FA'
-      ctx.font = '800 18px Arial, sans-serif'
-      ctx.fillText('PRINT PRODUCTION  /  LARGE FORMAT  /  FINISHING', MARGIN, 52)
     }
   } else {
     ctx.fillStyle = accent
@@ -202,14 +189,40 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const logo = doc.logo_url ? await loadLogo(doc.logo_url) : null
   let businessX = MARGIN
   if (logo) {
-    const ratio = Math.min(150 / logo.width, 100 / logo.height)
+    // Keep the business mark circular in every invoice export. Contain the
+    // complete logo inside the circle so wide wordmarks are not cropped.
+    const logoSize = 76
+    const inset = 8
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(MARGIN + logoSize / 2, 58 + logoSize / 2, logoSize / 2, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fill()
+    ctx.clip()
+    const ratio = Math.min(
+      (logoSize - inset * 2) / logo.width,
+      (logoSize - inset * 2) / logo.height
+    )
     const logoW = logo.width * ratio
     const logoH = logo.height * ratio
-    ctx.drawImage(logo, MARGIN, 56, logoW, logoH)
-    businessX += logoW + 22
+    ctx.drawImage(
+      logo,
+      MARGIN + (logoSize - logoW) / 2,
+      58 + (logoSize - logoH) / 2,
+      logoW,
+      logoH
+    )
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(MARGIN + logoSize / 2, 58 + logoSize / 2, logoSize / 2 - 1.5, 0, Math.PI * 2)
+    ctx.strokeStyle = '#E2E8F0'
+    ctx.lineWidth = 3
+    ctx.stroke()
+    businessX += logoSize + 22
   } else {
     ctx.fillStyle = darkHeader ? 'rgba(255,255,255,.18)' : `${accent}18`
-    roundRect(ctx, MARGIN, 58, 76, 76, 16)
+    ctx.beginPath()
+    ctx.arc(MARGIN + 38, 96, 38, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = darkHeader ? '#FFFFFF' : accent
     ctx.font = '900 28px Arial, sans-serif'
@@ -248,7 +261,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   const colGap = 28
   const colW = (WIDTH - MARGIN * 2 - colGap) / 2
   const infoH = 170
-  ctx.fillStyle = printWorks ? '#EEF4FB' : '#F6F8FC'
+  ctx.fillStyle = '#F6F8FC'
   roundRect(ctx, MARGIN, y, colW, infoH, 16)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
@@ -404,14 +417,14 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     const mockupX = MARGIN
     const mockupW = WIDTH - MARGIN * 2 - summaryW - 24
     const mockupH = 220
-    ctx.fillStyle = '#EEF4FB'
+    ctx.fillStyle = '#F1F5FF'
     roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
     ctx.fill()
-    ctx.strokeStyle = '#CAD9EC'
+    ctx.strokeStyle = '#D8E3FF'
     ctx.lineWidth = 2
     roundRect(ctx, mockupX, mockupTop, mockupW, mockupH, 18)
     ctx.stroke()
-    ctx.fillStyle = '#173D6A'
+    ctx.fillStyle = '#2457E8'
     ctx.font = '900 19px Arial, sans-serif'
     ctx.fillText('PROJECT MOCKUP', mockupX + 22, mockupTop + 34)
 
@@ -458,7 +471,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     ctx.fillText(formatCurrency(amount, doc.currency), WIDTH - MARGIN, y)
     y += 42
   })
-  ctx.fillStyle = printWorks ? '#0B1F3D' : darkHeader ? '#142A3A' : accent
+  ctx.fillStyle = printWorks ? '#FF8247' : darkHeader ? '#142A3A' : accent
   roundRect(ctx, summaryX, y, summaryW, 86, 12)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
@@ -496,11 +509,23 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     ctx.fillText('Created with ColeInvoice · coleinvoice.site', WIDTH / 2, estimatedHeight - 42)
   }
 
+  // JPEG is the single customer-facing invoice image format. The canvas is
+  // already painted white, so JPEG conversion does not introduce transparency
+  // artefacts and remains compatible with iPhone Photos and common viewers.
   const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Could not create the invoice image. Please try again.')), 'image/png')
+    canvas.toBlob(
+      (result) => result
+        ? resolve(result)
+        : reject(new Error('Could not create the JPEG invoice. Please try again.')),
+      'image/jpeg',
+      0.95
+    )
   })
-  const safeName = doc.doc_number.replace(/[^a-z0-9-_]/gi, '_') || 'invoice'
-  return new File([blob], `${safeName}.png`, { type: 'image/png' })
+  const fileBaseName = buildInvoiceFileBaseName(doc.to_name, doc.doc_number)
+  return new File([blob], `${fileBaseName}.jpg`, {
+    type: 'image/jpeg',
+    lastModified: Date.now(),
+  })
 }
 
 export async function deliverFile(file: File, action: 'share' | 'download'): Promise<'shared' | 'downloaded'> {

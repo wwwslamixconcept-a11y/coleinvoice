@@ -13,9 +13,8 @@ This update replaces the old template-selection sheet with a full-screen, mobile
 - Horizontally scrolling template categories.
 - Horizontally scrolling template preview cards.
 - Immediate template preview updates without closing the customizer.
-- Bottom customization toolbar for Templates, Color, Font Size, Options, Logo and Signature.
-- Color choices map to the existing template color designs.
-- Logo opens the existing business details/logo editor.
+- Bottom customization toolbar for Templates, Font Size, Options, Logo and Signature.
+- - Logo opens the existing business details/logo editor.
 - Existing premium template restrictions are preserved.
 - Mobile safe-area spacing and a responsive desktop layout are included.
 

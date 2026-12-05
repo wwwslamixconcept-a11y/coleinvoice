@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, Crown, FileText, Image as ImageIcon, Palette, PenLine, Settings2, Type } from 'lucide-react'
+import { Check, ChevronLeft, Crown, FileText, Image as ImageIcon, PenLine, Settings2, Type } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { TEMPLATES, type TemplateId, type TemplateCategory } from '../lib/templates'
 import type { DocumentData } from '../lib/types'
@@ -10,7 +10,7 @@ import './template-gallery-responsive.css'
 type Template = (typeof TEMPLATES)[number]
 const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing', 'Manual'] as const
 
-type Tool = 'templates' | 'color' | 'font' | 'options' | 'logo' | 'signature'
+type Tool = 'templates' | 'font' | 'options' | 'logo' | 'signature'
 
 export default function TemplateGallery({
   current,
@@ -69,11 +69,15 @@ export default function TemplateGallery({
 
       <main className="customizer-preview-area">
         <div className={`customizer-paper-wrap ${previewScale === 'large' ? 'is-large' : ''} ${showPaperFrame ? '' : 'no-paper-frame'}`}>
-          <InvoicePreview doc={doc} totals={totals}/>
+          <InvoicePreview doc={doc} totals={totals} template={current}/>
         </div>
       </main>
 
       <section className="customizer-template-panel" aria-label="Template selection">
+        <div className="customizer-template-heading">
+          <strong>Templates</strong>
+          <span>Swipe to explore</span>
+        </div>
         <div className="customizer-categories" role="tablist" aria-label="Template categories">
           {CATEGORIES.map((name) => (
             <button key={name} type="button" role="tab" aria-selected={category === name}
@@ -105,18 +109,6 @@ export default function TemplateGallery({
         {!premium && <div className="customizer-upgrade"><span>Unlock all Pro invoice designs</span><Link to="/pricing" onClick={onClose}>Explore Premium</Link></div>}
       </section>
 
-      {tool === 'color' && (
-        <div className="customizer-tool-panel" aria-label="Template color choices">
-          <p>Choose a design color</p>
-          <div className="customizer-color-swatches">
-            {TEMPLATES.filter((template) => !template.premium || premium).map((template) => (
-              <button key={template.id} type="button" aria-label={`${template.name} color`} title={template.name}
-                className={current === template.id ? 'is-current' : ''} style={{ backgroundColor: template.color }}
-                onClick={() => selectTemplate(template)}/>
-            ))}
-          </div>
-        </div>
-      )}
       {tool === 'font' && (
         <div className="customizer-tool-panel customizer-font-panel">
           <p>Preview size</p>
@@ -139,7 +131,6 @@ export default function TemplateGallery({
 
       <nav className="customizer-toolbar" aria-label="Invoice customization tools">
         <button type="button" className={tool === 'templates' ? 'is-active' : ''} onClick={() => chooseTool('templates')}><FileText/><span>Templates</span></button>
-        <button type="button" className={tool === 'color' ? 'is-active' : ''} onClick={() => chooseTool('color')}><Palette/><span>Color</span></button>
         <button type="button" className={tool === 'font' ? 'is-active' : ''} onClick={() => chooseTool('font')}><Type/><span>Font Size</span></button>
         <button type="button" className={tool === 'options' ? 'is-active' : ''} onClick={() => chooseTool('options')}><Settings2/><span>Options</span></button>
         <button type="button" className={tool === 'logo' ? 'is-active' : ''} onClick={() => chooseTool('logo')}><ImageIcon/><span>Logo</span></button>

@@ -8,6 +8,34 @@ export type PaidPlanType = 'monthly' | 'lifetime'
 
 export type PrintFormat = 'round' | 'oval' | 'portrait' | 'landscape'
 
+export type InvoiceFontSize = 'small' | 'normal' | 'large'
+
+export interface InvoiceCustomization {
+  fontSize: InvoiceFontSize
+  showDocumentDetails: boolean
+  showPaymentMethod: boolean
+  showNotes: boolean
+  showPaidStamp: boolean
+  showSignature: boolean
+  signatureUrl: string | null
+}
+
+export const DEFAULT_INVOICE_CUSTOMIZATION: InvoiceCustomization = {
+  fontSize: 'normal',
+  showDocumentDetails: true,
+  showPaymentMethod: true,
+  showNotes: true,
+  showPaidStamp: true,
+  showSignature: true,
+  signatureUrl: null,
+}
+
+export function resolveInvoiceCustomization(
+  value?: Partial<InvoiceCustomization> | null,
+): InvoiceCustomization {
+  return { ...DEFAULT_INVOICE_CUSTOMIZATION, ...(value || {}) }
+}
+
 export interface LineItem {
   id: string
   name?: string
@@ -44,6 +72,7 @@ export interface DocumentData {
   amount_paid?: number
   print_reference_image_url?: string | null
   print_format?: PrintFormat
+  customization?: Partial<InvoiceCustomization> | null
   notes: string
   status: string
   created_at: string

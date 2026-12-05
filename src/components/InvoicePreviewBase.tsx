@@ -5,7 +5,7 @@ import { templateFor, type TemplateLayout } from '../lib/templates'
 import { InvoicePaymentStamp } from './InvoicePaymentStamp'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
-type StandardTemplateLayout = Exclude<TemplateLayout, 'blank'>
+type StandardTemplateLayout = Exclude<TemplateLayout, 'manual' | 'blank'>
 type TableVariant = 'accent' | 'dark' | 'zebra' | 'minimal'
 type TotalVariant = 'standard' | 'accent' | 'dark' | 'outline'
 
@@ -30,7 +30,7 @@ function BrandBlock({ doc, inverse = false, align = 'left' }: {
         )}
         <strong className="break-words text-[1.05em]">{doc.from_name || 'Your business'}</strong>
       </div>
-      <div className={`space-y-0.5 text-[.78em] leading-relaxed ${inverse ? 'text-white/75' : 'text-slate-500'}`}>
+      <div data-invoice-option="business-details" className={`space-y-0.5 text-[.78em] leading-relaxed ${inverse ? 'text-white/75' : 'text-slate-500'}`}>
         {[doc.from_address, doc.from_email, doc.from_phone].filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}
       </div>
     </div>
@@ -43,7 +43,7 @@ function MetaLines({ doc, inverse = false, compact = false }: {
   compact?: boolean
 }) {
   return (
-    <div className={`space-y-1 text-[.78em] ${inverse ? 'text-white/85' : 'text-slate-600'} ${compact ? 'text-right' : ''}`}>
+    <div data-invoice-option="document-details" className={`space-y-1 text-[.78em] ${inverse ? 'text-white/85' : 'text-slate-600'} ${compact ? 'text-right' : ''}`}>
       <p><strong>NO.</strong> {doc.doc_number}</p>
       <p><strong>DATE</strong> {doc.issue_date}</p>
       <p><strong>DUE</strong> {doc.due_date || 'On receipt'}</p>
@@ -71,7 +71,7 @@ function ContactPanel({ label, doc, accent, soft = false }: {
 
 function MetaPanel({ doc, accent, soft = false }: { doc: DocumentData; accent: string; soft?: boolean }) {
   return (
-    <div className={`min-w-0 ${soft ? 'rounded-xl bg-slate-50 p-3' : ''}`}>
+    <div data-invoice-option="document-details" className={`min-w-0 ${soft ? 'rounded-xl bg-slate-50 p-3' : ''}`}>
       <p className="mb-2 text-[.68em] font-extrabold uppercase tracking-[.14em]" style={{ color: accent }}>DOCUMENT DETAILS</p>
       <MetaLines doc={doc} />
     </div>
@@ -149,10 +149,10 @@ function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
 function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) {
   return (
     <div className="invoice-preview-footer mt-7 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
-      <div className="min-w-0">
+      <div className="min-w-0" data-invoice-option="payment-method">
         {doc.payment_method && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Payment details</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0" data-invoice-option="notes">
         {doc.notes && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Terms / Notes</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.notes}</p></>}
       </div>
     </div>
@@ -160,14 +160,14 @@ function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) 
 }
 
 function PaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.type === 'invoice') return <InvoicePaymentStamp status={doc.status} />
+  if (doc.type === 'invoice') return <div data-invoice-option="paid-stamp"><InvoicePaymentStamp status={doc.status}/></div>
   if (doc.status !== 'paid' || doc.paid_stamp === false) return null
-  return <div className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
+  return <div data-invoice-option="paid-stamp" className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
 }
 
 function SignaturePanel({ accent, inverse = false }: { accent: string; inverse?: boolean }) {
   return (
-    <div className={`invoice-signature-panel mt-7 grid grid-cols-2 items-end gap-5 ${inverse ? 'invoice-signature-panel--inverse' : ''}`}>
+    <div data-invoice-option="signature" className={`invoice-signature-panel mt-7 grid grid-cols-2 items-end gap-5 ${inverse ? 'invoice-signature-panel--inverse' : ''}`}>
       <div className="min-w-0">
         <div className="mb-2 h-7 border-b" style={{ borderColor: inverse ? 'rgba(255,255,255,.55)' : '#94a3b8' }} />
         <p className="text-[.62em] font-extrabold uppercase tracking-[.16em]" style={{ color: inverse ? '#e2e8f0' : accent }}>Authorized signature</p>
@@ -364,10 +364,9 @@ export function InvoicePreview({ doc, totals = calculateTotal(doc), template }: 
   template?: string
 }) {
   const selected = templateFor(template || doc.template_id)
-  // Blank Invoice has its own dedicated renderer in InvoicePreview.tsx.
-  // Keep it out of this standard layout registry so TypeScript does not
-  // require a duplicate blank renderer here.
-  if (selected.layout === 'blank') return null
+  // The manual write-in layouts have dedicated renderers in InvoicePreview.tsx.
+  // Keep them out of this standard layout registry.
+  if (selected.layout === 'manual' || selected.layout === 'blank') return null
   const money = (amount: number) => formatCurrency(amount, doc.currency)
   return (
     <article

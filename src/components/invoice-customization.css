@@ -1,0 +1,62 @@
+/* Persistent invoice customization settings shared by preview renderers. */
+.invoice-customization-root {
+  position: relative;
+  min-width: 0;
+}
+
+.invoice-customization-root .invoice-preview {
+  font-size: calc(clamp(8px, 1.6vw, 13px) * var(--invoice-font-scale, 1)) !important;
+}
+
+.invoice-customization-root .invoice-preview[data-template="blank"] {\n  font-size: calc(clamp(7px, 1.45vw, 12px) * var(--invoice-font-scale, 1)) !important;\n}\n\n.invoice-customization-root .invoice-preview[data-template="corporate-write-in"] {
+  font-size: calc(clamp(5px, 1.55vw, 10px) * var(--invoice-font-scale, 1)) !important;
+}
+
+.invoice-customization-root .invoice-preview[data-template="manual"] {
+  font-size: calc(12px * var(--invoice-font-scale, 1)) !important;
+}
+
+.invoice-customization-root[data-show-document-details="false"] [data-invoice-option="document-details"],
+.invoice-customization-root[data-show-payment-method="false"] [data-invoice-option="payment-method"],
+.invoice-customization-root[data-show-notes="false"] [data-invoice-option="notes"],
+.invoice-customization-root[data-show-paid-stamp="false"] [data-invoice-option="paid-stamp"],
+.invoice-customization-root[data-show-signature="false"] [data-invoice-option="signature"] {
+  display: none !important;
+}
+
+.invoice-signature-overlay {
+  position: absolute;
+  z-index: 24;
+  right: 8%;
+  bottom: 4.5%;
+  display: flex;
+  width: 24%;
+  height: 7%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.invoice-signature-overlay img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* The manual form uses fixed print typography, so scale its page as one unit. */
+.invoice-customization-root[data-font-size="small"] .invoice-preview[data-template="manual"] {
+  zoom: .9;
+  width: 111.11% !important;
+  max-width: none !important;
+  margin-left: -5.555% !important;
+}
+
+.invoice-customization-root[data-font-size="large"] .invoice-preview[data-template="manual"] {
+  zoom: 1.12;
+  width: 89.285% !important;
+  max-width: none !important;
+  margin-left: 5.357% !important;
+}

@@ -284,7 +284,7 @@ export default function ManualBlankInvoicePreview({
         </div>
       </header>
 
-      <section style={{
+      <section data-invoice-option="document-details" style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr 1fr',
         gap: 16,
@@ -405,7 +405,7 @@ export default function ManualBlankInvoicePreview({
         gap: 20,
         marginTop: 22,
       }}>
-        <div style={{
+        <div data-invoice-option="payment-method" style={{
           display: 'grid',
           gap: 13,
           alignContent: 'start',
@@ -415,7 +415,7 @@ export default function ManualBlankInvoicePreview({
           background: '#FBFDFF',
         }}>
           <WriteLine label="Payment method" lineHeight={22} />
-          <WriteLine label="Notes / terms" lines={2} lineHeight={23} />
+          <div data-invoice-option="notes"><WriteLine label="Notes / terms" lines={2} lineHeight={23} /></div>
         </div>
 
         <div style={{
@@ -470,7 +470,7 @@ export default function ManualBlankInvoicePreview({
         </div>
       </section>
 
-      <footer style={{
+      <footer data-invoice-option="signature" style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
         gap: 24,

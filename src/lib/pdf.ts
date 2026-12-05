@@ -28,6 +28,33 @@ function documentTitle(doc: DocumentData): string {
   return doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE'
 }
 
+function invoiceFontScale(doc: DocumentData): number {
+  const size = doc.customization?.fontSize
+  return size === 'small' ? 0.9 : size === 'large' ? 1.12 : 1
+}
+
+async function loadImageDataUrl(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    if (!url.startsWith('data:')) image.crossOrigin = 'anonymous'
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth || image.width
+        canvas.height = image.naturalHeight || image.height
+        const context = canvas.getContext('2d')
+        if (!context) return resolve(null)
+        context.drawImage(image, 0, 0)
+        resolve(canvas.toDataURL('image/png'))
+      } catch {
+        resolve(null)
+      }
+    }
+    image.onerror = () => resolve(null)
+    image.src = url
+  })
+}
+
 async function loadPrintReferenceData(url: string, format: PrintFormat): Promise<string> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -94,7 +121,218 @@ async function loadPrintWorksMachineData(): Promise<string | null> {
 }
 
 
-function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): jsPDF {
+async function generateCorporateWriteInPDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
+  const signatureDataUrl = doc.customization?.showSignature !== false && doc.customization?.signatureUrl
+    ? await loadImageDataUrl(doc.customization.signatureUrl)
+    : null
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+  const navy: RGB = [16, 46, 103]
+  const gold: RGB = [244, 182, 45]
+  const ink: RGB = [23, 35, 61]
+  const muted: RGB = [89, 101, 121]
+  const line: RGB = [25, 55, 104]
+  const left = 15
+  const right = 195
+  const pageTitle = documentTitle(doc)
+  const setFill = (color: RGB) => pdf.setFillColor(color[0], color[1], color[2])
+  const setText = (color: RGB) => pdf.setTextColor(color[0], color[1], color[2])
+  const setLine = (color: RGB = line) => pdf.setDrawColor(color[0], color[1], color[2])
+  const writeField = (label: string, x: number, y: number, width: number) => {
+    setText(ink)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7.5 * invoiceFontScale(doc))
+    pdf.text(label, x, y)
+    setLine()
+    pdf.setLineWidth(0.25)
+    const labelWidth = pdf.getTextWidth(label) + 2
+    pdf.line(x + labelWidth, y + 0.6, x + width, y + 0.6)
+  }
+  const pill = (label: string, x: number, y: number, width: number) => {
+    setFill(navy)
+    pdf.roundedRect(x, y, width, 8.5, 1.2, 1.2, 'F')
+    setText([255, 255, 255])
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(9 * invoiceFontScale(doc))
+    pdf.text(label, x + 3, y + 5.8)
+  }
+
+  // Restrained navy-and-gold corner motif inspired by the supplied letterhead.
+  setFill(navy)
+  pdf.triangle(155, 0, 210, 0, 210, 48, 'F')
+  setFill(gold)
+  pdf.triangle(163, 0, 210, 0, 210, 7, 'F')
+
+  // Business identity comes from the account's saved Bill From profile.
+  if (doc.logo_url) {
+    try { pdf.addImage(doc.logo_url, 'PNG', left, 13, 22, 22, undefined, 'FAST') } catch { /* Keep the company name visible if the logo cannot be embedded. */ }
+  } else {
+    setFill([239, 243, 250])
+    pdf.circle(left + 11, 24, 10, 'F')
+    setText(navy)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(10 * invoiceFontScale(doc))
+    pdf.text((doc.from_name || 'CI').trim().slice(0, 2).toUpperCase(), left + 11, 27, { align: 'center' })
+  }
+  setLine(navy)
+  pdf.setLineWidth(1.1)
+  pdf.line(43, 11, 43, 39)
+  setText(navy)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(15 * invoiceFontScale(doc))
+  const businessNameLines = pdf.splitTextToSize((doc.from_name || 'YOUR BUSINESS NAME').toUpperCase(), 96)
+  pdf.text(businessNameLines.slice(0, 2), 50, 19)
+  setText(ink)
+  pdf.setFont('helvetica', 'normal')
+  pdf.setFontSize(8 * invoiceFontScale(doc))
+  let businessY = 19 + Math.min(2, businessNameLines.length) * 6
+  for (const detail of [doc.from_address, doc.from_phone, doc.from_email].filter(Boolean)) {
+    const lines = pdf.splitTextToSize(detail as string, 96)
+    pdf.text(lines.slice(0, 1), 50, businessY)
+    businessY += 4.2
+  }
+
+  // Centred INVOICE title and rules.
+  setFill(navy)
+  pdf.setLineWidth(1.7)
+  pdf.line(left, 52, 86, 52)
+  pdf.line(124, 52, right, 52)
+  pdf.roundedRect(85, 45, 40, 14, 2.5, 2.5, 'F')
+  setText([255, 255, 255])
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(19 * invoiceFontScale(doc))
+  pdf.text(pageTitle, 105, 54.5, { align: 'center' })
+
+  // Bill From and handwritten Bill To blocks.
+  pill('Bill From:', left, 66, 36)
+  setText(navy)
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(10 * invoiceFontScale(doc))
+  const billFromName = pdf.splitTextToSize((doc.from_name || 'Your business').toUpperCase(), 100)
+  pdf.text(billFromName.slice(0, 2), left, 82)
+  setText(ink)
+  pdf.setFont('helvetica', 'normal')
+  pdf.setFontSize(8.5 * invoiceFontScale(doc))
+  let fromY = 88
+  for (const detail of [doc.from_address, doc.from_phone, doc.from_email].filter(Boolean)) {
+    const lines = pdf.splitTextToSize(detail as string, 103)
+    pdf.text(lines.slice(0, 2), left, fromY)
+    fromY += Math.max(4.2, Math.min(2, lines.length) * 4.2)
+  }
+
+  pill('Bill To:', 128, 66, 35)
+  setLine()
+  pdf.setLineWidth(0.25)
+  pdf.line(128, 82.6, 195, 82.6)
+  writeField('Address:', 128, 91, 67)
+  writeField('Number:', 128, 100, 67)
+  writeField('Date:', 128, 109, 67)
+
+  // Internal document number is retained in the app, but the printed number stays blank.
+  if (doc.customization?.showDocumentDetails !== false) {
+    setFill([233, 238, 247])
+    pdf.roundedRect(left, 115, 180, 10, 1.5, 1.5, 'F')
+    writeField('Invoice No:', left + 4, 121.5, 166)
+  }
+
+  // Large pale monogram watermark behind the blank writing rows.
+  setText([237, 241, 247])
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(58 * invoiceFontScale(doc))
+  pdf.text((doc.from_name || 'CI').trim().slice(0, 2).toUpperCase(), 105, 181, { align: 'center' })
+
+  const tableX = left
+  const tableY = 131
+  const tableW = 180
+  const headerH = 11
+  const rowH = 14.2
+  const columns = [15, 30, 111, 132, 163, 195]
+  setFill(navy)
+  pdf.rect(tableX, tableY, tableW, headerH, 'F')
+  setText([255, 255, 255])
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(8 * invoiceFontScale(doc))
+  pdf.text('S/N', 22.5, tableY + 7.1, { align: 'center' })
+  pdf.text('Description', 70.5, tableY + 7.1, { align: 'center' })
+  pdf.text('Qty', 121.5, tableY + 7.1, { align: 'center' })
+  pdf.text('Unit Price', 147.5, tableY + 7.1, { align: 'center' })
+  pdf.text('Amount', 179, tableY + 7.1, { align: 'center' })
+  setLine(navy)
+  pdf.setLineWidth(0.35)
+  pdf.rect(tableX, tableY, tableW, headerH + rowH * 5, 'S')
+  columns.slice(1, -1).forEach(x => pdf.line(x, tableY, x, tableY + headerH + rowH * 5))
+  for (let index = 1; index <= 5; index += 1) {
+    const y = tableY + headerH + rowH * index
+    pdf.line(tableX, y, right, y)
+  }
+
+  // Empty amount summary: every value is deliberately left for handwriting.
+  const summaryX = 111
+  const summaryY = 213.5
+  const labelW = 62
+  const valueW = 22
+  const rowHeight = 9.5
+  const summaryRows = ['Subtotal', 'VAT (if applicable)', 'Total']
+  summaryRows.forEach((label, index) => {
+    const y = summaryY + index * rowHeight
+    setFill(index === 2 ? gold : navy)
+    pdf.rect(summaryX, y, labelW, rowHeight, 'F')
+    setLine(navy)
+    pdf.rect(summaryX, y, labelW + valueW, rowHeight, 'S')
+    pdf.line(summaryX + labelW, y, summaryX + labelW, y + rowHeight)
+    setText(index === 2 ? ink : [255, 255, 255])
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8 * invoiceFontScale(doc))
+    pdf.text(label, summaryX + 3, y + 6.2)
+  })
+
+  if (doc.customization?.showNotes !== false) {
+    pill('Terms & Conditions:', left, 247, 55)
+    setText(ink)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(7.5 * invoiceFontScale(doc))
+    pdf.text('1. This invoice is valid for the stated period only.', left + 1, 262)
+    pdf.text('2. Payment is due on or before the agreed date.', left + 1, 268)
+    pdf.text('3. Thank you for your business.', left + 1, 274)
+  }
+
+  if (doc.customization?.showSignature !== false) {
+    setLine(navy)
+    pdf.setLineWidth(0.35)
+    pdf.line(19, 284, 91, 284)
+    if (signatureDataUrl) {
+      try { pdf.addImage(signatureDataUrl, 'PNG', 20, 273, 70, 10, undefined, 'FAST') } catch { /* Keep the signature line if the image cannot be embedded. */ }
+    }
+    setText(navy)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(7.5 * invoiceFontScale(doc))
+    pdf.text('Authorised Signatory', 55, 289, { align: 'center' })
+  }
+  pdf.setFont('times', 'italic')
+  pdf.setFontSize(11 * invoiceFontScale(doc))
+  pdf.text('Thank you for your business.', right, 286, { align: 'right' })
+
+  // Bottom navy sweep with a gold edge.
+  setLine(gold)
+  pdf.setLineWidth(1.7)
+  pdf.line(0, 293, PAGE_W, 293)
+  setFill(navy)
+  pdf.rect(0, 294, 210, 3, 'F')
+  setFill(gold)
+  pdf.rect(0, 293, 210, 1, 'F')
+
+  if (needsWatermark) {
+    setText([160, 160, 160])
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(5.5 * invoiceFontScale(doc))
+    pdf.text(`Created with ColeInvoice · ${websiteUrl}`, 105, 291.5, { align: 'center' })
+  }
+  return pdf
+}
+
+async function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
+  const signatureDataUrl = doc.customization?.showSignature !== false && doc.customization?.signatureUrl
+    ? await loadImageDataUrl(doc.customization.signatureUrl)
+    : null
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
   const left = 15
   const right = 195
@@ -106,7 +344,7 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
   const writeLine = (label: string, x: number, y: number, width: number, labelWidth: number) => {
     setInk(muted)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     pdf.text(label, x, y)
     setRule()
     pdf.setLineWidth(0.22)
@@ -115,18 +353,20 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
 
   setInk(ink)
   pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(23)
+  pdf.setFontSize(23 * invoiceFontScale(doc))
   pdf.text(doc.type === 'receipt' ? 'RECEIPT' : doc.type === 'estimate' ? 'ESTIMATE' : 'INVOICE', left, 25)
 
-  pdf.setFontSize(7)
-  pdf.text('INVOICE NO.', 128, 16)
-  pdf.text('DATE', 128, 24)
-  pdf.text('DUE DATE', 128, 32)
-  setRule()
-  pdf.setLineWidth(0.22)
-  pdf.line(151, 16.5, right, 16.5)
-  pdf.line(140, 24.5, right, 24.5)
-  pdf.line(146, 32.5, right, 32.5)
+  if (doc.customization?.showDocumentDetails !== false) {
+    pdf.setFontSize(7 * invoiceFontScale(doc))
+    pdf.text('INVOICE NO.', 128, 16)
+    pdf.text('DATE', 128, 24)
+    pdf.text('DUE DATE', 128, 32)
+    setRule()
+    pdf.setLineWidth(0.22)
+    pdf.line(151, 16.5, right, 16.5)
+    pdf.line(140, 24.5, right, 24.5)
+    pdf.line(146, 32.5, right, 32.5)
+  }
   pdf.setLineWidth(0.55)
   pdf.line(left, 38, right, 38)
 
@@ -139,7 +379,7 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
     pdf.rect(x, y, w, h, 'S')
     setInk(ink)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(8)
+    pdf.setFontSize(8 * invoiceFontScale(doc))
     pdf.text(heading, x + 3, y + 6)
     pdf.setLineWidth(0.22)
     pdf.line(x + 3, y + 9, x + w - 3, y + 9)
@@ -158,7 +398,7 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
   const rowH = 11
   setInk(ink)
   pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(7)
+  pdf.setFontSize(7 * invoiceFontScale(doc))
   setRule(ink)
   pdf.setLineWidth(0.5)
   pdf.line(tableX, tableY, 195, tableY)
@@ -179,13 +419,15 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
   pdf.line(195, tableY, 195, tableY + headerH + 7 * rowH)
 
   const lowerY = 198
-  setInk(ink)
-  pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(8)
-  pdf.text('PAYMENT DETAILS', 15, lowerY + 5)
-  writeLine('Bank', 15, lowerY + 14, 78, 13)
-  writeLine('Account Name', 15, lowerY + 23, 78, 25)
-  writeLine('Account No.', 15, lowerY + 32, 78, 24)
+  if (doc.customization?.showPaymentMethod !== false) {
+    setInk(ink)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8 * invoiceFontScale(doc))
+    pdf.text('PAYMENT DETAILS', 15, lowerY + 5)
+    writeLine('Bank', 15, lowerY + 14, 78, 13)
+    writeLine('Account Name', 15, lowerY + 23, 78, 25)
+    writeLine('Account No.', 15, lowerY + 32, 78, 24)
+  }
 
   const summaryX = 112
   const summaryW = 83
@@ -197,28 +439,40 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
   pdf.line(summaryX, lowerY + 39, summaryX + summaryW, lowerY + 39)
   writeLine('TOTAL', summaryX, lowerY + 47, summaryW, 18)
 
-  setInk(ink)
-  pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(8)
-  pdf.text('NOTES', 15, 255)
-  setRule()
-  pdf.setLineWidth(0.2)
-  pdf.line(15, 260, 195, 260)
-  pdf.line(15, 267, 195, 267)
+  if (doc.customization?.showNotes !== false) {
+    setInk(ink)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(8 * invoiceFontScale(doc))
+    pdf.text('NOTES', 15, 255)
+    setRule()
+    pdf.setLineWidth(0.2)
+    pdf.line(15, 260, 195, 260)
+    pdf.line(15, 267, 195, 267)
+  }
+  if (doc.customization?.showSignature !== false) {
+    setRule(ink)
+    pdf.setLineWidth(0.3)
+    pdf.line(111, 282, 195, 282)
+    if (signatureDataUrl) {
+      try { pdf.addImage(signatureDataUrl, 'PNG', 112, 269, 80, 12, undefined, 'FAST') } catch { /* Keep the signature line if the image cannot be embedded. */ }
+    }
+    setInk(muted)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(6.5 * invoiceFontScale(doc))
+    pdf.text('AUTHORIZED SIGNATURE', 111, 287)
+  }
   setRule(ink)
   pdf.setLineWidth(0.3)
   pdf.line(15, 282, 83, 282)
-  pdf.line(111, 282, 195, 282)
   setInk(muted)
   pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(6.5)
+  pdf.setFontSize(6.5 * invoiceFontScale(doc))
   pdf.text('DATE', 15, 287)
-  pdf.text('AUTHORIZED SIGNATURE', 111, 287)
 
   if (needsWatermark) {
     setInk([160, 160, 160])
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(5.5)
+    pdf.setFontSize(5.5 * invoiceFontScale(doc))
     pdf.text('Created with ColeInvoice', 105, 292, { align: 'center' })
     pdf.textWithLink(websiteUrl, 105, 295, { url: websiteUrl, align: 'center' })
   }
@@ -227,7 +481,9 @@ function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolean, web
 
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
   const template = templateFor(doc.template_id)
-  if (template.id === 'blank') return generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
+  if (template.id === 'corporate-write-in') return await generateCorporateWriteInPDF(doc, needsWatermark, websiteUrl)
+  if (template.id === 'blank') return await generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)
+  const signatureDataUrl = doc.customization?.showSignature !== false && doc.customization?.signatureUrl ? await loadImageDataUrl(doc.customization.signatureUrl) : null
   const printWorksMachineDataUrl = template.id === 'print-works' ? await loadPrintWorksMachineData() : null
   const printReferenceDataUrl = ['print-studio', 'print-works'].includes(template.id) && doc.print_reference_image_url
     ? await loadPrintReferenceData(doc.print_reference_image_url, doc.print_format || 'portrait')
@@ -263,19 +519,19 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.roundedRect(x, top, 17, 17, 2, 2, 'F')
       setText(inverse ? accent : [255, 255, 255])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(8)
+      pdf.setFontSize(8 * invoiceFontScale(doc))
       pdf.text((doc.from_name || 'CI').slice(0, 2).toUpperCase(), x + 8.5, top + 10.5, { align: 'center' })
       textX = x + 22
     }
 
     setText(textColor)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(10)
+    pdf.setFontSize(10 * invoiceFontScale(doc))
     pdf.text(doc.from_name || 'Your business', textX, top + 5, { maxWidth: Math.max(20, width - (textX - x)) })
 
     setText(detailColor)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7.2)
+    pdf.setFontSize(7.2 * invoiceFontScale(doc))
     let detailY = top + 10
     ;[doc.from_address, doc.from_email, doc.from_phone].filter(Boolean).forEach((line) => {
       const lines = pdf.splitTextToSize(line as string, Math.max(20, width - (textX - x)))
@@ -286,10 +542,11 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
   }
 
   function drawMeta(x: number, top: number, inverse = false, width = 55): number {
+    if (doc.customization?.showDocumentDetails === false) return top
     const color: RGB = inverse ? [240, 245, 250] : muted
     setText(color)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7.5)
+    pdf.setFontSize(7.5 * invoiceFontScale(doc))
     const rows = [
       ['NUMBER', doc.doc_number],
       ['DATE', formatDate(doc.issue_date)],
@@ -315,12 +572,12 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       stripColors.forEach((color, index) => { setFill(color); pdf.rect(MARGIN + index * 12, 9, 12, 2.2, 'F') })
       setText([103, 232, 249])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(6.5)
+      pdf.setFontSize(6.5 * invoiceFontScale(doc))
       pdf.text('PRINT STUDIO  /  PRODUCTION DESK', MARGIN, 17)
       const businessBottom = drawBusiness(MARGIN, 23, 92, true)
       setText([255, 255, 255])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(22)
+      pdf.setFontSize(22 * invoiceFontScale(doc))
       pdf.text(title, RIGHT, 29, { align: 'right' })
       drawMeta(RIGHT - 54, 35, true, 54)
       return Math.max(68, businessBottom + 8)
@@ -343,12 +600,12 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
 
       setText([217, 232, 250])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(6.5)
+      pdf.setFontSize(6.5 * invoiceFontScale(doc))
       pdf.text('PRINT PRODUCTION  /  LARGE FORMAT  /  FINISHING', MARGIN, 17)
       const businessBottom = drawBusiness(MARGIN, 23, 92, true)
       setText([255, 255, 255])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(22)
+      pdf.setFontSize(22 * invoiceFontScale(doc))
       pdf.text(title, RIGHT, 29, { align: 'right' })
       drawMeta(RIGHT - 54, 35, true, 54)
       setFill([76, 196, 232])
@@ -359,10 +616,10 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       case 'ocean': {
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(25)
+        pdf.setFontSize(25 * invoiceFontScale(doc))
         pdf.text(title, MARGIN, 27)
         setText(muted)
-        pdf.setFontSize(8)
+        pdf.setFontSize(8 * invoiceFontScale(doc))
         pdf.text(`#${doc.doc_number}`, MARGIN, 34)
         const businessBottom = drawBusiness(112, 15, 83)
         setFill(accent)
@@ -377,7 +634,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         const businessBottom = drawBusiness(MARGIN + 9, 19, 92)
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(22)
+        pdf.setFontSize(22 * invoiceFontScale(doc))
         pdf.text(title, RIGHT, 29, { align: 'right' })
         drawMeta(RIGHT - 55, 33, false, 55)
         return Math.max(64, businessBottom + 8)
@@ -391,7 +648,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         const businessBottom = drawBusiness(MARGIN + 3, 17, 95)
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(24)
+        pdf.setFontSize(24 * invoiceFontScale(doc))
         pdf.text(title, RIGHT, 26, { align: 'right' })
         drawMeta(RIGHT - 58, 32, false, 58)
         setFill(accent)
@@ -409,10 +666,10 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         pdf.line(151, 0, 205, 61)
         setText([255, 255, 255])
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(25)
+        pdf.setFontSize(25 * invoiceFontScale(doc))
         pdf.text(title, MARGIN, 23)
         pdf.setFont('helvetica', 'normal')
-        pdf.setFontSize(8)
+        pdf.setFontSize(8 * invoiceFontScale(doc))
         pdf.text(`#${doc.doc_number}`, MARGIN, 30)
         drawBusiness(MARGIN, 37, 105, true)
         drawMeta(RIGHT - 57, 17, true, 57)
@@ -428,10 +685,10 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         pdf.line(147, -7, 210, 68)
         setText([220, 230, 239])
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(7)
+        pdf.setFontSize(7 * invoiceFontScale(doc))
         pdf.text('COLEINVOICE  /  PROFESSIONAL', MARGIN, 15)
         setText([255, 255, 255])
-        pdf.setFontSize(25)
+        pdf.setFontSize(25 * invoiceFontScale(doc))
         pdf.text(title, MARGIN, 29)
         drawBusiness(MARGIN, 37, 105, true)
         drawMeta(RIGHT - 57, 18, true, 57)
@@ -444,14 +701,14 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         for (let gy = 5; gy < 60; gy += 12) pdf.line(0, gy, PAGE_W, gy)
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(7)
+        pdf.setFontSize(7 * invoiceFontScale(doc))
         pdf.text(`DOCUMENT / ${doc.type.toUpperCase()}`, MARGIN, 16)
         setText(ink)
-        pdf.setFontSize(24)
+        pdf.setFontSize(24 * invoiceFontScale(doc))
         pdf.text(title, MARGIN, 29)
         setText(muted)
         pdf.setFont('helvetica', 'normal')
-        pdf.setFontSize(8)
+        pdf.setFontSize(8 * invoiceFontScale(doc))
         pdf.text(`Reference ${doc.doc_number}`, MARGIN, 36)
         const businessBottom = drawBusiness(112, 15, 83)
         setDraw(accent)
@@ -465,10 +722,10 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         const businessBottom = drawBusiness(MARGIN, 20, 102)
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(24)
+        pdf.setFontSize(24 * invoiceFontScale(doc))
         pdf.text(title, RIGHT, 29, { align: 'right' })
         setText(muted)
-        pdf.setFontSize(8)
+        pdf.setFontSize(8 * invoiceFontScale(doc))
         pdf.text(`#${doc.doc_number}`, RIGHT, 36, { align: 'right' })
         drawMeta(RIGHT - 57, 40, false, 57)
         return Math.max(69, businessBottom + 10)
@@ -477,7 +734,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
         const businessBottom = drawBusiness(MARGIN, 16, 95)
         setText(accent)
         pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(24)
+        pdf.setFontSize(24 * invoiceFontScale(doc))
         pdf.text(title, RIGHT, 25, { align: 'right' })
         drawMeta(RIGHT - 58, 31, false, 58)
         return Math.max(61, businessBottom + 10)
@@ -505,16 +762,16 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     const billLabel = ['print-studio', 'print-works'].includes(template.id) ? 'PRINT JOB FOR' : doc.type === 'receipt' ? 'RECEIVED FROM' : doc.type === 'estimate' ? 'ESTIMATE FOR' : 'BILL TO'
     setText(accent)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     pdf.text(billLabel, leftX + 3, top + 7)
-    pdf.text('DOCUMENT DETAILS', rightX + 3, top + 7)
+    if (doc.customization?.showDocumentDetails !== false) pdf.text('DOCUMENT DETAILS', rightX + 3, top + 7)
 
     setText(ink)
-    pdf.setFontSize(9)
+    pdf.setFontSize(9 * invoiceFontScale(doc))
     pdf.text(doc.to_name || 'Client name', leftX + 3, top + 14, { maxWidth: colW - 6 })
     setText(muted)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     const clientLines = [doc.to_email, doc.to_phone, doc.to_address].filter(Boolean)
     let clientY = top + 19
     clientLines.forEach((line) => {
@@ -523,21 +780,23 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       clientY += Math.max(3.6, Math.min(2, lines.length) * 3.4)
     })
 
-    const metaRows = [
-      ['Number', doc.doc_number],
-      ['Date', formatDate(doc.issue_date)],
-      ['Due', doc.due_date ? formatDate(doc.due_date) : 'On receipt'],
-    ]
-    let metaY = top + 14
-    metaRows.forEach(([label, value]) => {
-      setText(muted)
-      pdf.text(label, rightX + 3, metaY)
-      setText(ink)
-      pdf.setFont('helvetica', 'bold')
-      pdf.text(String(value || '—'), RIGHT - 3, metaY, { align: 'right', maxWidth: colW - 10 })
-      pdf.setFont('helvetica', 'normal')
-      metaY += 5
-    })
+    if (doc.customization?.showDocumentDetails !== false) {
+      const metaRows = [
+        ['Number', doc.doc_number],
+        ['Date', formatDate(doc.issue_date)],
+        ['Due', doc.due_date ? formatDate(doc.due_date) : 'On receipt'],
+      ]
+      let metaY = top + 14
+      metaRows.forEach(([label, value]) => {
+        setText(muted)
+        pdf.text(label, rightX + 3, metaY)
+        setText(ink)
+        pdf.setFont('helvetica', 'bold')
+        pdf.text(String(value || '—'), RIGHT - 3, metaY, { align: 'right', maxWidth: colW - 10 })
+        pdf.setFont('helvetica', 'normal')
+        metaY += 5
+      })
+    }
     return top + blockHeight + 8
   }
 
@@ -557,22 +816,22 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     pdf.roundedRect(MARGIN, top, CONTENT_W, panelHeight, 2, 2, 'F')
     setText(accent)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     pdf.text('ARTWORK REFERENCE', MARGIN + 4, top + 6)
     setText(muted)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(6.5)
+    pdf.setFontSize(6.5 * invoiceFontScale(doc))
     pdf.text(`FORMAT: ${format.toUpperCase()}`, RIGHT - 4, top + 6, { align: 'right' })
     const imageX = MARGIN + 4
     const imageY = top + 10
     pdf.addImage(printReferenceDataUrl, 'PNG', imageX, imageY, dimensions.width, dimensions.height, undefined, 'FAST')
     setText(ink)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(8)
+    pdf.setFontSize(8 * invoiceFontScale(doc))
     pdf.text('Customer project reference', imageX + dimensions.width + 8, imageY + 8)
     setText(muted)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     pdf.text(pdf.splitTextToSize('Artwork supplied for print production. Use this reference when preparing the job.', CONTENT_W - dimensions.width - 24), imageX + dimensions.width + 8, imageY + 14)
     return top + panelHeight + 7
   }
@@ -597,7 +856,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     pdf.rect(tableX, top, tableW, 9, 'F')
     setText(minimalHeader ? ink : [255, 255, 255])
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(7.2)
+    pdf.setFontSize(7.2 * invoiceFontScale(doc))
     pdf.text('ITEM', tableX + 3, top + 5.8)
     pdf.text('DESCRIPTION', descriptionX, top + 5.8)
     pdf.text('QTY', qtyRight, top + 5.8, { align: 'right' })
@@ -610,7 +869,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     pdf.addPage()
     setText(accent)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(8)
+    pdf.setFontSize(8 * invoiceFontScale(doc))
     pdf.text(`${documentTitle(doc)}  /  CONTINUED`, MARGIN, 14)
     setDraw([220, 226, 235])
     pdf.line(MARGIN, 18, RIGHT, 18)
@@ -620,7 +879,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
   function drawItems(top: number): number {
     let currentY = drawTableHeader(top)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7.6)
+    pdf.setFontSize(7.6 * invoiceFontScale(doc))
     doc.items.forEach((item, index) => {
       const itemName = item.name?.trim() || item.description || '—'
       const itemDescription = item.name?.trim() ? item.description || '' : ''
@@ -630,7 +889,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       if (currentY + rowHeight > PAGE_H - 43) {
         currentY = continuationPage()
         pdf.setFont('helvetica', 'normal')
-        pdf.setFontSize(7.6)
+        pdf.setFontSize(7.6 * invoiceFontScale(doc))
       }
       if (['modern', 'ocean', 'aurora', 'corporate'].includes(layout) && index % 2 === 0) {
         setFill([247, 249, 252])
@@ -642,12 +901,12 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       if (descriptionLines.length) {
         pdf.setTextColor(100, 116, 139)
         pdf.setFont('helvetica', 'normal')
-        pdf.setFontSize(6.6)
+        pdf.setFontSize(6.6 * invoiceFontScale(doc))
         pdf.text(descriptionLines, descriptionX, currentY + 5)
       }
       pdf.setTextColor(ink[0], ink[1], ink[2])
       pdf.setFont('helvetica', 'normal')
-      pdf.setFontSize(7.6)
+      pdf.setFontSize(7.6 * invoiceFontScale(doc))
       pdf.text(String(item.quantity), qtyRight, currentY + 5, { align: 'right' })
       pdf.text(money(item.unitPrice), priceRight, currentY + 5, { align: 'right' })
       pdf.setFont('helvetica', 'bold')
@@ -686,7 +945,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.roundedRect(mockupX, top, mockupW, mockupHeight, 2, 2, 'S')
       setText([23, 61, 106])
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(6)
+      pdf.setFontSize(6 * invoiceFontScale(doc))
       pdf.text('PROJECT MOCKUP', mockupX + 4, top + 6)
       const format = doc.print_format || 'portrait'
       const dimensions = format === 'round'
@@ -698,12 +957,12 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
             : { width: 31, height: 19 }
       pdf.addImage(printReferenceDataUrl, 'PNG', mockupX + 4, top + 11, dimensions.width, dimensions.height, undefined, 'FAST')
       setText(ink)
-      pdf.setFontSize(6.2)
+      pdf.setFontSize(6.2 * invoiceFontScale(doc))
       pdf.text('CUSTOMER', mockupX + 42, top + 22)
       pdf.text('REFERENCE', mockupX + 42, top + 27)
       setText(muted)
       pdf.setFont('helvetica', 'normal')
-      pdf.setFontSize(5.6)
+      pdf.setFontSize(5.6 * invoiceFontScale(doc))
       pdf.text(format.toUpperCase(), mockupX + 42, top + 33)
     }
 
@@ -724,7 +983,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     rows.forEach(([label, value]) => {
       setText(muted)
       pdf.setFont('helvetica', 'normal')
-      pdf.setFontSize(7.2)
+      pdf.setFontSize(7.2 * invoiceFontScale(doc))
       pdf.text(label, panelX + 4, currentY)
       setText(ink)
       pdf.text(money(value), panelX + panelW - 4, currentY, { align: 'right' })
@@ -736,7 +995,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     pdf.roundedRect(panelX + 2, currentY - 1, panelW - 4, 9, 1.5, 1.5, 'F')
     setText([255, 255, 255])
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(7.2)
+    pdf.setFontSize(7.2 * invoiceFontScale(doc))
     const totalLabel = doc.type === 'invoice' || doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : 'TOTAL PAID'
     pdf.text(totalLabel, panelX + 5, currentY + 4.8)
     pdf.text(money(balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
@@ -744,7 +1003,8 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
   }
 
   function drawSignature(top: number): number {
-    if (!['aurora', 'midnight', 'corporate'].includes(layout)) return top
+    if (doc.customization?.showSignature === false) return top
+    if (!['aurora', 'midnight', 'corporate'].includes(layout) && !signatureDataUrl) return top
     const panelHeight = 23
     if (top + panelHeight > PAGE_H - 27) {
       pdf.addPage()
@@ -768,20 +1028,21 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     setDraw([148, 163, 184])
     pdf.setLineWidth(0.35)
     pdf.line(MARGIN + 4, top + 13, MARGIN + 62, top + 13)
+    if (signatureDataUrl) { try { pdf.addImage(signatureDataUrl, 'PNG', MARGIN + 4, top + 1, 58, 11, undefined, 'FAST') } catch { /* Signature remains optional if image embedding fails. */ } }
     setText(accent)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(6.5)
+    pdf.setFontSize(6.5 * invoiceFontScale(doc))
     pdf.text('AUTHORIZED SIGNATURE', MARGIN + 4, top + 18)
     setText(muted)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     pdf.text('Thank you for your business.', RIGHT - 4, top + 18, { align: 'right' })
     return top + panelHeight + 2
   }
 
   function drawFooter(top: number): number {
-    const hasPayment = Boolean(doc.payment_method)
-    const hasNotes = Boolean(doc.notes)
+    const hasPayment = doc.customization?.showPaymentMethod !== false && Boolean(doc.payment_method)
+    const hasNotes = doc.customization?.showNotes !== false && Boolean(doc.notes)
     if (!hasPayment && !hasNotes) return top
     const leftWidth = 85
     const rightWidth = 85
@@ -797,12 +1058,12 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     pdf.line(MARGIN, top, RIGHT, top)
     setText(accent)
     pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     if (hasPayment) pdf.text('PAYMENT DETAILS', MARGIN, top + 6)
     if (hasNotes) pdf.text('TERMS / NOTES', MARGIN + 96, top + 6)
     setText(muted)
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(7)
+    pdf.setFontSize(7 * invoiceFontScale(doc))
     if (hasPayment) pdf.text(leftLines, MARGIN, top + 11)
     if (hasNotes) pdf.text(rightLines, MARGIN + 96, top + 11)
     return top + height
@@ -815,7 +1076,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
   y = drawItems(y)
   y = drawTotals(y + 1)
 
-  if (doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
+  if (doc.customization?.showPaidStamp !== false && doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
     if (y + 42 > PAGE_H - 18) { pdf.addPage(); y = MARGIN }
     const stampColor: RGB = [180, 35, 24]
     setDraw(stampColor)
@@ -829,10 +1090,10 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.setLineWidth(0.45)
       pdf.circle(cx, cy, 12.7, 'S')
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(10.5)
+      pdf.setFontSize(10.5 * invoiceFontScale(doc))
       pdf.text('PAID', cx, cy + 2.8, { align: 'center' })
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(4.3)
+      pdf.setFontSize(4.3 * invoiceFontScale(doc))
       pdf.text('THANK YOU', cx, cy - 8.5, { align: 'center' })
       pdf.text('THANK YOU', cx, cy + 9.5, { align: 'center' })
       for (let i = 0; i < 24; i += 1) {
@@ -848,7 +1109,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.setLineWidth(0.45)
       pdf.roundedRect(stampX + 1.8, y + 1.5, stampW - 3.6, stampH - 3, 0.8, 0.8, 'S')
       pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(8.2)
+      pdf.setFontSize(8.2 * invoiceFontScale(doc))
       pdf.text('PART PAYMENT', PAGE_W / 2, y + 10.2, { align: 'center' })
       for (let i = 0; i < 28; i += 1) {
         const x = stampX + 2 + (i % 14) * 5.5
@@ -857,11 +1118,11 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       }
       y += 23
     }
-  } else if (doc.type !== 'invoice' && doc.status === 'paid' && doc.paid_stamp !== false) {
+  } else if (doc.customization?.showPaidStamp !== false && doc.type !== 'invoice' && doc.status === 'paid' && doc.paid_stamp !== false) {
     if (y + 12 > PAGE_H - 20) { pdf.addPage(); y = MARGIN }
     setDraw([22, 125, 87]); setText([22, 125, 87]); pdf.setLineWidth(1)
     pdf.roundedRect(MARGIN, y, 25, 9, 1.5, 1.5, 'S')
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9)
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9 * invoiceFontScale(doc))
     pdf.text('PAID', MARGIN + 12.5, y + 6.2, { align: 'center' })
     y += 14
   }
@@ -875,7 +1136,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
       pdf.setPage(page)
       setText([145, 153, 166])
       pdf.setFont('helvetica', 'normal')
-      pdf.setFontSize(7)
+      pdf.setFontSize(7 * invoiceFontScale(doc))
       pdf.text('Created with ColeInvoice', PAGE_W / 2, PAGE_H - 8, { align: 'center' })
       pdf.setTextColor(accent[0], accent[1], accent[2])
       pdf.textWithLink(websiteUrl, PAGE_W / 2, PAGE_H - 4, { url: websiteUrl, align: 'center' })

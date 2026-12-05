@@ -82,7 +82,7 @@ export default function PrintStudioInvoicePreview({ doc }: { doc: DocumentData }
               </div>
             </div>
           </div>
-          <div className="shrink-0 text-right text-[.72em] leading-[1.9] text-white/75">
+          <div data-invoice-option="document-details" className="shrink-0 text-right text-[.72em] leading-[1.9] text-white/75">
             <p><strong className="text-white">ISSUED</strong> {doc.issue_date}</p>
             <p><strong className="text-white">DUE</strong> {doc.due_date || 'On receipt'}</p>
             <p><strong className="text-white">STATUS</strong> {doc.status.replace(/_/g, ' ').toUpperCase()}</p>
@@ -151,13 +151,13 @@ export default function PrintStudioInvoicePreview({ doc }: { doc: DocumentData }
         </div>
       </div>
 
-      <InvoicePaymentStamp status={doc.status}/>
+      <div data-invoice-option="paid-stamp"><InvoicePaymentStamp status={doc.status}/></div>
 
       <footer className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
-        <div className="min-w-0">
+        <div className="min-w-0" data-invoice-option="payment-method">
           {doc.payment_method && <><p className="mb-1 text-[.65em] font-black uppercase tracking-wider text-[#0E8A91]">Payment details</p><p className="whitespace-pre-wrap break-words text-[.72em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0" data-invoice-option="notes">
           {doc.notes && <><p className="mb-1 text-[.65em] font-black uppercase tracking-wider text-[#0E8A91]">Terms / Notes</p><p className="whitespace-pre-wrap break-words text-[.72em] leading-relaxed text-slate-500">{doc.notes}</p></>}
         </div>
       </footer>

@@ -1,141 +1,150 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, Crown, FileText, Image as ImageIcon, PenLine, Settings2, Type } from 'lucide-react'
+import { Check, Crown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { TEMPLATES, type TemplateId, type TemplateCategory } from '../lib/templates'
 import type { DocumentData } from '../lib/types'
 import { InvoicePreview } from './InvoicePreview'
-import { calculateTotal } from '../lib/calculations'
+import { Sheet } from './WorkspaceUI'
 import './template-gallery-responsive.css'
 
 type Template = (typeof TEMPLATES)[number]
 const CATEGORIES = ['Recommended', 'Simple', 'Classic', 'Professional', 'Creative', 'Luxury', 'Housing', 'Printing', 'Manual'] as const
 
-type Tool = 'templates' | 'font' | 'options' | 'logo' | 'signature'
+const PREVIEW_DOCUMENT: DocumentData = {
+  id: 'template-preview',
+  user_id: '',
+  type: 'invoice',
+  doc_number: 'CI-2026-0148',
+  issue_date: '2026-12-01',
+  due_date: '2026-12-15',
+  currency: 'NGN',
+  from_name: 'Northstar Creative Studio',
+  from_email: 'hello@northstar.studio',
+  from_phone: '+234 800 000 0148',
+  from_address: 'Victoria Island, Lagos',
+  logo_url: null,
+  to_name: 'Apex Ventures Ltd.',
+  to_email: 'accounts@apexventures.example',
+  to_phone: '+234 800 555 0100',
+  to_address: 'Ikoyi, Lagos',
+  items: [
+    { id: 'preview-1', description: 'Brand identity and art direction', quantity: 1, unitPrice: 185000 },
+    { id: 'preview-2', description: 'Website design and development', quantity: 1, unitPrice: 320000 },
+    { id: 'preview-3', description: 'Launch assets and social templates', quantity: 2, unitPrice: 45000 },
+  ],
+  discount_type: 'fixed',
+  discount_value: 0,
+  tax_rate: 7.5,
+  template_id: 'classic',
+  shipping: 0,
+  payment_method: 'Bank transfer · Details supplied on request',
+  paid_stamp: true,
+  print_reference_image_url: null,
+  print_format: 'portrait',
+  notes: 'Payment due within fourteen days. Thank you for your business.',
+  status: 'sent',
+  created_at: '2026-12-01T00:00:00.000Z',
+  updated_at: '2026-12-01T00:00:00.000Z',
+}
+
+function TemplateThumbnail({ template }: { template: Template }) {
+  return (
+    <div className="template-thumb" aria-hidden="true">
+      <div className="template-thumb__canvas">
+        <div className="template-thumb__scale">
+          <InvoicePreview doc={PREVIEW_DOCUMENT} template={template.id}/>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function TemplateGallery({
   current,
   premium,
-  doc,
   onSelect,
   onUpgrade,
   onClose,
-  onSave,
-  onLogo,
-  saving = false,
-  error = '',
 }: {
   current: TemplateId
   premium: boolean
-  doc: DocumentData
   onSelect: (id: TemplateId) => void
   onUpgrade: () => void
   onClose: () => void
-  onSave: () => void
-  onLogo: () => void
-  saving?: boolean
-  error?: string
 }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('Recommended')
-  const [tool, setTool] = useState<Tool>('templates')
-  const [previewScale, setPreviewScale] = useState<'fit' | 'large'>('fit')
-  const [showPaperFrame, setShowPaperFrame] = useState(true)
   const visibleTemplates = useMemo(() => {
     if (category === 'Recommended') return TEMPLATES
     return TEMPLATES.filter((template) => template.category === category as TemplateCategory)
   }, [category])
-  const totals = calculateTotal(doc)
-
-  function chooseTool(next: Tool) {
-    setTool(next)
-    if (next === 'logo') onLogo()
-  }
-
-  function selectTemplate(template: Template) {
-    if (template.premium && !premium) {
-      onUpgrade()
-      return
-    }
-    onSelect(template.id)
-  }
 
   return (
-    <div className="template-customizer" role="dialog" aria-modal="true" aria-label="Customize invoice">
-      <header className="customizer-header">
-        <button type="button" className="customizer-back" aria-label="Back" onClick={onClose}><ChevronLeft size={27}/></button>
-        <h2>Customize</h2>
-        <button type="button" className="customizer-save" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-      </header>
-      {error && <div className="customizer-error" role="alert">{error}</div>}
+    <Sheet title="Select a Template" onClose={onClose} className="template-gallery-sheet">
+      <p className="mb-4 text-sm text-slate-500">
+        Preview complete invoice designs. Pro includes distinct page layouts, information arrangements, table treatments and totals styling.
+      </p>
 
-      <main className="customizer-preview-area">
-        <div className={`customizer-paper-wrap ${previewScale === 'large' ? 'is-large' : ''} ${showPaperFrame ? '' : 'no-paper-frame'}`}>
-          <InvoicePreview doc={doc} totals={totals} template={current}/>
-        </div>
-      </main>
-
-      <section className="customizer-template-panel" aria-label="Template selection">
-        <div className="customizer-template-heading">
-          <strong>Templates</strong>
-          <span>Swipe to explore</span>
-        </div>
-        <div className="customizer-categories" role="tablist" aria-label="Template categories">
-          {CATEGORIES.map((name) => (
-            <button key={name} type="button" role="tab" aria-selected={category === name}
-              className={`customizer-category ${category === name ? 'is-active' : ''}`}
-              onClick={() => { setCategory(name); setTool('templates') }}>
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className="customizer-template-strip">
-          {visibleTemplates.map((template) => {
-            const locked = template.premium && !premium
-            const selected = current === template.id
-            return (
-              <button key={template.id} type="button"
-                className={`customizer-template-card ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
-                onClick={() => selectTemplate(template)}
-                aria-label={`${template.name}${locked ? ', Pro template' : ''}${selected ? ', selected' : ''}`}>
-                <span className="customizer-template-thumb">
-                  <InvoicePreview doc={doc} template={template.id} totals={totals}/>
-                </span>
-                {locked && <span className="customizer-pro-badge"><Crown size={10}/> PRO</span>}
-                {selected && <span className="customizer-selected-mark"><Check size={13}/></span>}
-                <span className="customizer-template-name">{template.name}</span>
-              </button>
-            )
-          })}
-        </div>
-        {!premium && <div className="customizer-upgrade"><span>Unlock all Pro invoice designs</span><Link to="/pricing" onClick={onClose}>Explore Premium</Link></div>}
-      </section>
-
-      {tool === 'font' && (
-        <div className="customizer-tool-panel customizer-font-panel">
-          <p>Preview size</p>
-          <button type="button" className={previewScale === 'fit' ? 'is-current' : ''} onClick={() => setPreviewScale('fit')}>Fit screen</button>
-          <button type="button" className={previewScale === 'large' ? 'is-current' : ''} onClick={() => setPreviewScale('large')}>Larger preview</button>
-        </div>
-      )}
-      {tool === 'options' && (
-        <div className="customizer-tool-panel customizer-font-panel">
-          <p>Preview options</p>
-          <button type="button" className={showPaperFrame ? 'is-current' : ''} onClick={() => setShowPaperFrame(value => !value)}>
-            {showPaperFrame ? 'Paper edge on' : 'Paper edge off'}
+      <div className="template-gallery-tabs" role="tablist" aria-label="Template categories">
+        {CATEGORIES.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={category === name}
+            className={`template-gallery-tab ${category === name ? 'is-active' : ''}`}
+            onClick={() => setCategory(name)}
+          >
+            {name}
           </button>
-          <span className="customizer-option-hint">Preview display option only.</span>
+        ))}
+      </div>
+
+      <div className="template-gallery-grid">
+        {visibleTemplates.map((template) => {
+          const locked = template.premium && !premium
+          const selected = current === template.id
+          return (
+            <button
+              key={template.id}
+              type="button"
+              className={`template-card ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
+              onClick={() => {
+                if (locked) {
+                  onClose()
+                  onUpgrade()
+                  return
+                }
+                onSelect(template.id)
+              }}
+              aria-label={`${template.name}${template.premium ? ', Pro template' : ''}${selected ? ', currently selected' : ''}`}
+            >
+              <div className="relative min-w-0">
+                <TemplateThumbnail template={template}/>
+                {template.premium && (
+                  <span className="template-pro-badge"><Crown size={11}/> PRO</span>
+                )}
+                {selected && <span className="template-selected-badge"><Check size={13}/> Selected</span>}
+              </div>
+              <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-sm font-bold text-slate-900">{template.name}</span>
+                {selected && <Check size={16} className="shrink-0 text-emerald-600"/>}
+              </div>
+              <p className="mt-1 min-h-[34px] text-left text-[11px] leading-4 text-slate-500">{template.description}</p>
+              {locked && <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">Unlock with Pro</span>}
+            </button>
+          )
+        })}
+      </div>
+
+      {!premium && (
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-bold text-slate-900">Unlock all Pro invoice designs</p>
+            <p className="text-sm text-slate-600">Get the full collection of distinctive professional layouts.</p>
+          </div>
+          <Link to="/pricing" onClick={onClose} className="btn-primary shrink-0">Explore Premium</Link>
         </div>
       )}
-      {tool === 'signature' && (
-        <div className="customizer-tool-panel"><p>Signature</p><span className="customizer-option-hint">Signature image controls are not available in this version yet.</span></div>
-      )}
-
-      <nav className="customizer-toolbar" aria-label="Invoice customization tools">
-        <button type="button" className={tool === 'templates' ? 'is-active' : ''} onClick={() => chooseTool('templates')}><FileText/><span>Templates</span></button>
-        <button type="button" className={tool === 'font' ? 'is-active' : ''} onClick={() => chooseTool('font')}><Type/><span>Font Size</span></button>
-        <button type="button" className={tool === 'options' ? 'is-active' : ''} onClick={() => chooseTool('options')}><Settings2/><span>Options</span></button>
-        <button type="button" className={tool === 'logo' ? 'is-active' : ''} onClick={() => chooseTool('logo')}><ImageIcon/><span>Logo</span></button>
-        <button type="button" className={tool === 'signature' ? 'is-active' : ''} onClick={() => chooseTool('signature')}><PenLine/><span>Signature</span></button>
-      </nav>
-    </div>
+    </Sheet>
   )
 }

@@ -1,4 +1,7 @@
+import type { CSSProperties } from 'react'
 import type { DocumentData } from '../lib/types'
+import { resolveInvoiceCustomization } from '../lib/types'
+import './invoice-customization.css'
 import './invoice-logo-round.css'
 import { calculateTotal } from '../lib/calculations'
 import { templateFor } from '../lib/templates'
@@ -8,6 +11,8 @@ import PrintStudioInvoicePreview from './PrintStudioInvoicePreview'
 import PrintWorksInvoicePreview from './PrintWorksInvoicePreview'
 import PhotoshootInvoicePreview from './PhotoshootInvoicePreview'
 import ManualBlankInvoicePreview from './ManualBlankInvoicePreview'
+import BlankInvoicePreview from './BlankInvoicePreview'
+import CorporateWriteInInvoicePreview from './CorporateWriteInInvoicePreview'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
 
@@ -34,10 +39,24 @@ export function InvoicePreview({
 }) {
   const selected = templateFor(template || doc.template_id)
   const isNewPremiumTemplate = NEW_PREMIUM_TEMPLATES.has(selected.id)
+  const customization = resolveInvoiceCustomization(doc.customization)
 
   return (
-    <div className="relative w-full">
-      {selected.id === 'manual' ? (
+    <div
+      className="invoice-customization-root relative w-full"
+      data-font-size={customization.fontSize}
+      data-show-document-details={customization.showDocumentDetails}
+      data-show-payment-method={customization.showPaymentMethod}
+      data-show-notes={customization.showNotes}
+      data-show-paid-stamp={customization.showPaidStamp}
+      data-show-signature={customization.showSignature}
+      style={{ '--invoice-font-scale': customization.fontSize === 'small' ? 0.9 : customization.fontSize === 'large' ? 1.12 : 1 } as CSSProperties}
+    >
+      {selected.id === 'blank' ? (
+        <BlankInvoicePreview doc={doc}/>
+      ) : selected.id === 'corporate-write-in' ? (
+        <CorporateWriteInInvoicePreview doc={doc}/>
+      ) : selected.id === 'manual' ? (
         <ManualBlankInvoicePreview doc={doc}/>
       ) : selected.id === 'print-studio' ? (
         <PrintStudioInvoicePreview doc={doc}/>
@@ -51,6 +70,11 @@ export function InvoicePreview({
         <ExistingInvoicePreview doc={doc} totals={totals} template={selected.id}/>
       )}
 
+      {customization.showSignature && customization.signatureUrl && (
+        <div className="invoice-signature-overlay" data-invoice-option="signature">
+          <img src={customization.signatureUrl} alt="Authorised signature" crossOrigin="anonymous"/>
+        </div>
+      )}
 
       {showcaseStamp && (
         <div

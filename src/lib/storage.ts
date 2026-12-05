@@ -13,6 +13,22 @@ export async function uploadLogo(file: File, userId: string): Promise<{ url: str
   return { url: data.publicUrl, error: null }
 }
 
+
+export async function uploadSignature(file: File, userId: string): Promise<{ url: string | null; error: string | null }> {
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'png'
+  const safeExtension = ['png', 'jpg', 'jpeg', 'webp'].includes(extension) ? extension : 'png'
+  const fileName = `${userId}/signatures/${crypto.randomUUID()}.${safeExtension}`
+  const { error } = await supabase.storage.from('logos').upload(fileName, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type,
+  })
+  if (error) return { url: null, error: error.message }
+
+  const { data } = supabase.storage.from('logos').getPublicUrl(fileName)
+  return { url: data.publicUrl, error: null }
+}
+
 export async function uploadPrintReference(file: File, userId: string): Promise<{ url: string | null; error: string | null }> {
   const extension = file.name.split('.').pop()?.toLowerCase() || 'png'
   const safeExtension = ['png', 'jpg', 'jpeg', 'webp'].includes(extension) ? extension : 'png'

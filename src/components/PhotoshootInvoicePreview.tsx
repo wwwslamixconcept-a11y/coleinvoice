@@ -57,7 +57,7 @@ export default function PhotoshootInvoicePreview({ doc }: { doc: DocumentData })
               </div>
             </div>
           </div>
-          <div className="relative z-10 shrink-0 text-right text-[.72em] leading-[1.9] text-white/75">
+          <div data-invoice-option="document-details" className="relative z-10 shrink-0 text-right text-[.72em] leading-[1.9] text-white/75">
             <p><strong className="text-white">ISSUED</strong> {doc.issue_date}</p>
             <p><strong className="text-white">DUE</strong> {doc.due_date || 'On receipt'}</p>
             <p><strong className="text-white">STATUS</strong> {doc.status.replace(/_/g, ' ').toUpperCase()}</p>
@@ -128,15 +128,15 @@ export default function PhotoshootInvoicePreview({ doc }: { doc: DocumentData })
         </section>
       </div>
 
-      <div className="mt-1">
+      <div className="mt-1" data-invoice-option="paid-stamp">
         <InvoicePaymentStamp status={doc.status}/>
       </div>
 
       <footer className="mt-6 grid grid-cols-2 gap-4 border-t border-[#E8E0D6] pt-4">
-        <div className="min-w-0">
+        <div className="min-w-0" data-invoice-option="payment-method">
           {doc.payment_method && <><p className="mb-1 text-[.65em] font-black uppercase tracking-wider text-[#98734D]">Payment details</p><p className="whitespace-pre-wrap break-words text-[.72em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0" data-invoice-option="notes">
           {doc.notes && <><p className="mb-1 text-[.65em] font-black uppercase tracking-wider text-[#98734D]">Session notes</p><p className="whitespace-pre-wrap break-words text-[.72em] leading-relaxed text-slate-500">{doc.notes}</p></>}
         </div>
       </footer>

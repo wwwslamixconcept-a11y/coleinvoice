@@ -64,7 +64,7 @@ export default function DocumentView() {
       url.searchParams.delete('recordPayment')
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
 
-      if (loadedDoc.type !== 'invoice') return
+      if (loadedDoc.type !== 'invoice' || loadedDoc.template_id === 'corporate-write-in') return
 
       let currentDoc = loadedDoc
 
@@ -298,21 +298,22 @@ export default function DocumentView() {
   const balance = Math.max(0, total - amountPaid)
   const isInvoice = doc.type === 'invoice'
   const isBlankTemplate = doc.template_id === 'blank'
+  const isCorporateWriteIn = doc.template_id === 'corporate-write-in'
   const hasRecordedPayment = amountPaid > 0
   const pdfDisabled = usageLoading || !pdfUsage || !pdfUsage.allowed
   const statusLabel = doc.status.replace(/_/g, ' ')
 
   return <div className="mx-auto max-w-5xl px-4 pb-5">
-    <ScreenHeader title={isBlankTemplate ? 'Blank Invoice' : doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
+    <ScreenHeader title={isCorporateWriteIn ? 'Corporate Write-In Invoice' : isBlankTemplate ? 'Blank Invoice' : doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
     <div className={`grid gap-5 ${zoom ? '' : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}>
       <div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
       <div className="space-y-3">
         {notice && <Notice>{notice}</Notice>}
         <section className="workspace-card p-5">
-          {isBlankTemplate ? (
+          {isBlankTemplate || isCorporateWriteIn ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="font-bold text-slate-900">Blank printable invoice</p>
-              <p className="mt-2 text-sm leading-6 text-slate-600">All writing spaces are empty. Download the PDF for printing, or download the image for a quick copy. No business profile or customer information is added.</p>
+              <p className="font-bold text-slate-900">{isCorporateWriteIn ? 'Corporate write-in invoice' : 'Blank printable invoice'}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{isCorporateWriteIn ? 'Your saved business profile appears under Bill From. Bill To, address, number, date, item details and all prices remain blank for handwriting after printing.' : 'All writing spaces are empty. Download the PDF for printing, or download the image for a quick copy.'}</p>
             </div>
           ) : (
             <>
@@ -345,7 +346,7 @@ export default function DocumentView() {
           </div>
         </section>
 
-        {isInvoice && !isBlankTemplate && <section className="workspace-card p-5">
+        {isInvoice && !isBlankTemplate && !isCorporateWriteIn && <section className="workspace-card p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Payment history</h2><span className="text-xs text-slate-500">{payments.length} {payments.length === 1 ? 'payment' : 'payments'}</span></div>
           {payments.length ? <div className="mt-3 divide-y divide-slate-100">{payments.map(payment => <div key={payment.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-semibold">{formatCurrency(Number(payment.amount), doc.currency)}</p><p className="mt-1 text-xs text-slate-500">{new Date(payment.paid_at).toLocaleDateString()} {payment.method ? `· ${payment.method}` : ''}</p>{payment.reference && <p className="mt-1 truncate text-xs text-slate-400">Ref: {payment.reference}</p>}</div><span className="text-xs font-semibold text-emerald-700">Received</span></div>)}</div> : <p className="mt-3 text-sm text-slate-500">{doc.status === 'paid' && amountPaid > 0 ? 'This invoice was already marked Paid before payment history was added. New payment records will appear here.' : 'No payments have been recorded yet.'}</p>}
         </section>}

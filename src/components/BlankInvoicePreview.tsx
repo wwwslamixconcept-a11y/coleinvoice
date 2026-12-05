@@ -16,14 +16,16 @@ export default function BlankInvoicePreview({ doc }: { doc: DocumentData }) {
 
   return (
     <article
-      className="invoice-paper mx-auto w-full max-w-[640px] overflow-hidden bg-white p-[5.4%] text-[clamp(7px,1.45vw,12px)] text-slate-900 shadow-sm"
+      className="invoice-paper invoice-preview mx-auto w-full max-w-[640px] overflow-hidden bg-white p-[5.4%] text-[clamp(7px,1.45vw,12px)] text-slate-900 shadow-sm"
+      data-template="blank"
       style={{ aspectRatio: '210 / 297', overflowWrap: 'anywhere' }}
     >
       <header className="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
+          {doc.logo_url && <img src={doc.logo_url} alt="Business logo" crossOrigin="anonymous" className="h-12 max-w-20 object-contain"/>}
           <h2 className="text-[2.55em] font-black tracking-[.08em]">{title}</h2>
         </div>
-        <div className="w-[37%] shrink-0 space-y-3 pt-1">
+        <div data-invoice-option="document-details" className="w-[37%] shrink-0 space-y-3 pt-1">
           <BlankLine label="Invoice No."/>
           <BlankLine label="Date"/>
           <BlankLine label="Due Date"/>
@@ -66,7 +68,7 @@ export default function BlankInvoicePreview({ doc }: { doc: DocumentData }) {
 
       <div className="mt-5 grid grid-cols-[1fr_43%] gap-5">
         <section className="space-y-4">
-          <div>
+          <div data-invoice-option="payment-method">
             <h3 className="mb-3 text-[.82em] font-black uppercase tracking-[.12em]">Payment Details</h3>
             <div className="space-y-3">
               <BlankLine label="Bank"/>
@@ -74,7 +76,7 @@ export default function BlankInvoicePreview({ doc }: { doc: DocumentData }) {
               <BlankLine label="Account No."/>
             </div>
           </div>
-          <div>
+          <div data-invoice-option="notes">
             <h3 className="mb-3 text-[.82em] font-black uppercase tracking-[.12em]">Notes</h3>
             <div className="space-y-4">
               <div className="h-[1.2em] border-b border-slate-400"/>
@@ -93,7 +95,7 @@ export default function BlankInvoicePreview({ doc }: { doc: DocumentData }) {
         </section>
       </div>
 
-      <footer className="mt-7 grid grid-cols-2 gap-8">
+      <footer data-invoice-option="signature" className="mt-7 grid grid-cols-2 gap-8">
         <div className="pt-5">
           <div className="border-b border-slate-700"/>
           <p className="mt-2 text-[.7em] font-bold uppercase tracking-[.1em] text-slate-600">Date</p>

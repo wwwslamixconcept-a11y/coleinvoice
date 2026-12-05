@@ -9,6 +9,15 @@ export const TEMPLATES = [
     layout: 'classic',
   },
   {
+    id: 'blank',
+    name: 'Blank Invoice',
+    description: 'A clean, unbranded invoice form designed for printing and completing by hand.',
+    color: '#FFFFFF',
+    premium: false,
+    category: 'Simple',
+    layout: 'blank',
+  },
+  {
     id: 'blue',
     name: 'Ocean',
     description: 'A crisp horizontal header with a cool blue finish.',
@@ -160,6 +169,15 @@ export const TEMPLATES = [
     premium: false,
     category: 'Manual',
     layout: 'manual',
+  },
+  {
+    id: 'corporate-write-in',
+    name: 'Corporate Write-In',
+    description: 'A navy and gold company invoice with Bill To, item and price fields left blank for handwriting after printing.',
+    color: '#102E67',
+    premium: true,
+    category: 'Manual',
+    layout: 'corporate',
   },
 ] as const
 

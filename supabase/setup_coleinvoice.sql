@@ -298,7 +298,7 @@ with check (
   and length(trim(payment_reference)) > 0
   and (
     (plan_type = 'monthly' and amount = (select subscription_price from public.admin_settings where id = 1))
-    or (plan_type in ('yearly', 'lifetime') and amount = 20000)
+    or (plan_type = 'yearly' and amount = 20000)
   )
 );
 

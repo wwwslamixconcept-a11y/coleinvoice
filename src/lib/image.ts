@@ -898,8 +898,13 @@ export async function deliverFile(file: File, action: 'share' | 'download'): Pro
 
   // iOS uses the system share sheet as its most reliable Save to Files / Save Image route.
   if (canShare && (action === 'share' || isIOS)) {
-    await nav.share?.({ files: [file], title: file.name })
-    return 'shared'
+    try {
+      await nav.share?.({ files: [file] })
+      return 'shared'
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') throw error
+      // Unsupported or rejected native file sharing: retain the file via download.
+    }
   }
 
   const url = URL.createObjectURL(file)

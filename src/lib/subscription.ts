@@ -48,7 +48,7 @@ export async function submitPaymentRequest(
   amount: number,
   paymentReference: string,
   receiptUrl: string,
-  planType: 'monthly' | 'yearly' | 'lifetime' = 'monthly'
+  planType: 'monthly' | 'yearly' = 'monthly'
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.from('payment_requests').insert({
     amount,

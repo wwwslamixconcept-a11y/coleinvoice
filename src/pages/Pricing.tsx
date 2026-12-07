@@ -14,7 +14,7 @@ export default function Pricing() {
   const [settings, setSettings] = useState<AdminSettings | null>(null)
   const [payments, setPayments] = useState<PaymentRequest[]>([])
   const [showPaymentForm, setShowPaymentForm] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly' | 'lifetime'>('monthly')
+  const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('monthly')
   const [loading, setLoading] = useState(true)
 
   // Payment form state
@@ -78,9 +78,7 @@ export default function Pricing() {
     if (submitError) {
       setError(submitError)
     } else {
-      setSuccess(selectedPlan === 'lifetime'
-        ? 'Lifetime payment submitted! Your one-time access will be activated after admin verification.'
-        : `Payment submitted! Your ${selectedPlan} subscription is awaiting verification by our admin.`)
+      setSuccess(`Payment submitted! Your ${selectedPlan} subscription is awaiting verification by our admin.`)
       setShowPaymentForm(false)
       setPaymentRef('')
       setReceiptFile(null)
@@ -158,7 +156,7 @@ export default function Pricing() {
       )}
 
       {/* Plans */}
-      <div className="mx-auto mt-12 grid max-w-6xl gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-6 md:grid-cols-2 lg:grid-cols-3">
         {/* Free Plan */}
         <div className="card p-8">
           <h3 className="text-lg font-semibold text-slate-900">Free Plan</h3>
@@ -245,44 +243,7 @@ export default function Pricing() {
           )}
         </div>
 
-        {/* Lifetime Plan — additional option; existing plan prices remain unchanged */}
-        {settings?.lifetime_plan_enabled !== false && <div className="card border-2 border-amber-200 bg-amber-50/60 p-8">
-          <div className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-600" />
-            <h3 className="text-lg font-semibold text-amber-950">Lifetime</h3>
-          </div>
-          <p className="mt-1 text-sm text-amber-800">Pay once, use ColeInvoice for life</p>
-          <p className="mt-4 text-4xl font-bold text-slate-900">
-            ₦20,000
-            <span className="block pt-1 text-base font-normal text-slate-500">one-time payment</span>
-          </p>
-          <ul className="mt-6 space-y-3">
-            {premiumFeatures.slice(1).map((f) => (
-              <li key={f} className="flex items-start gap-2">
-                <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
-                <span className="text-sm text-slate-700">{f}</span>
-              </li>
-            ))}
-            <li className="flex items-start gap-2">
-              <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
-              <span className="text-sm text-slate-700">No monthly renewal</span>
-            </li>
-          </ul>
-          {user && subscription?.plan_type === 'lifetime' && subscription.is_premium ? (
-            <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">
-              Lifetime Active
-            </div>
-          ) : user ? (
-            <button
-              onClick={() => { setSelectedPlan('lifetime'); setError(null); setSuccess(null); setShowPaymentForm(true) }}
-              className="btn-primary mt-8 w-full justify-center"
-            >
-              Get Lifetime Access
-            </button>
-          ) : (
-            <Link to="/register" className="btn-primary mt-8 w-full justify-center">Sign up for Lifetime</Link>
-          )}
-        </div>}
+
       </div>
 
       {/* Payment requests history */}
@@ -328,7 +289,7 @@ export default function Pricing() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPaymentForm(false)}>
           <div className="card max-h-[90vh] max-w-lg overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-900">{selectedPlan === 'lifetime' ? 'Get Lifetime Access' : selectedPlan === 'yearly' ? 'Get Yearly Premium' : 'Upgrade to Premium'}</h2>
+              <h2 className="text-xl font-bold text-slate-900">{selectedPlan === 'yearly' ? 'Get Yearly Premium' : 'Upgrade to Premium'}</h2>
               <button onClick={() => setShowPaymentForm(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
@@ -369,7 +330,7 @@ export default function Pricing() {
                 </div>
               </div>
               <p className="mt-3 text-xs text-slate-500">
-                Transfer the amount to the account above, then submit your proof of payment below. {selectedPlan === 'lifetime' ? 'Your lifetime access' : selectedPlan === 'yearly' ? 'Your yearly Premium access' : 'Your monthly Premium access'} will be activated after admin verification.
+                Transfer the amount to the account above, then submit your proof of payment below. {selectedPlan === 'yearly' ? 'Your yearly Premium access' : 'Your monthly Premium access'} will be activated after admin verification.
               </p>
             </div>
 
@@ -398,7 +359,7 @@ export default function Pricing() {
                 </label>
               </div>
               <button type="submit" disabled={submitting} className="btn-primary w-full justify-center">
-                {submitting ? 'Submitting...' : selectedPlan === 'lifetime' ? 'Submit Lifetime Payment' : selectedPlan === 'yearly' ? 'Submit Yearly Payment' : 'Submit Monthly Payment'}
+                {submitting ? 'Submitting...' : selectedPlan === 'yearly' ? 'Submit Yearly Payment' : 'Submit Monthly Payment'}
               </button>
             </form>
           </div>

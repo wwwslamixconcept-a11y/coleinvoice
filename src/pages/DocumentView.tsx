@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { Crown, Download, FileImage, FileText, MoreHorizontal, Pencil, Share2, SlidersHorizontal, ZoomIn, Wallet, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -22,7 +22,17 @@ export default function DocumentView() {
   const [doc, setDoc] = useState<DocumentData | null>(null)
   const [payments, setPayments] = useState<InvoicePayment[]>([])
   const [loading, setLoading] = useState(true)
-  const [notice, setNotice] = useState('')
+  const location = useLocation()
+  const [notice, setNoticeText] = useState('')
+  const [noticeSuccess, setNoticeSuccess] = useState(false)
+  const [preparedImage, setPreparedImage] = useState<File | null>(null)
+  const setNotice = (message: string, success = false) => { setNoticeText(message); setNoticeSuccess(success) }
+  useEffect(() => {
+    if (location.state?.saved) {
+      setNotice('Document saved successfully.', true)
+      navigate(location.pathname + location.search, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, location.search, navigate])
   const [sheet, setSheet] = useState<SheetName>('')
   const [busy, setBusy] = useState(false)
   const [zoom, setZoom] = useState(false)
@@ -119,6 +129,7 @@ export default function DocumentView() {
   }, [])
 
   async function openExportSheet(kind: 'share' | 'download') {
+    setPreparedImage(null)
     setSheet(kind)
     setPdfUsage(null)
     setUsageLoading(true)
@@ -137,13 +148,27 @@ export default function DocumentView() {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
       const file = await generateInvoiceImage(doc, !subscription.is_premium)
+      if (action === 'share') { setPreparedImage(file); return }
       const result = await deliverFile(file, action)
       setSheet('')
-      if (action === 'share' && result === 'downloaded') setNotice('Image created and downloaded. Sharing is not available in this browser.')
-      else if (action === 'download' && result === 'shared') setNotice('Choose Save Image from the iPhone share sheet to save the PNG to Photos.')
-      else if (action === 'download') setNotice('Invoice image downloaded successfully.')
+      if (result === 'shared') setNotice('Choose Save Image from the share sheet to save the PNG to Photos.', true)
+      else setNotice('Invoice image downloaded successfully.', true)
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Image export failed.')
+      if ((error as Error).name !== 'AbortError') { setSheet(''); setNotice((error as Error).message || 'Image export failed.') }
+    } finally { setBusy(false) }
+  }
+
+  async function sharePreparedImage() {
+    if (!preparedImage || busy) return
+    setBusy(true)
+    try {
+      // Call native sharing directly from the second tap, before any network or canvas work.
+      const result = await deliverFile(preparedImage, 'share')
+      setPreparedImage(null)
+      setSheet('')
+      setNotice(result === 'shared' ? 'Share request completed.' : 'Image downloaded. Open it from your downloads to share manually.', true)
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') { setSheet(''); setNotice((error as Error).message || 'Could not share the image.') }
     } finally { setBusy(false) }
   }
 
@@ -168,9 +193,9 @@ export default function DocumentView() {
       const delivery = await deliverFile(file, action)
       await refreshPdfUsage().catch(() => undefined)
       setSheet('')
-      if (action === 'share' && delivery === 'downloaded') setNotice('PDF downloaded. Sharing is not available in this browser.')
-      else if (action === 'download' && delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.')
-      else if (action === 'download') setNotice('PDF downloaded successfully.')
+      if (action === 'share' && delivery === 'downloaded') setNotice('PDF downloaded. Sharing is not available in this browser.', true)
+      else if (action === 'download' && delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.', true)
+      else if (action === 'download') setNotice('PDF downloaded successfully.', true)
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'PDF export failed.')
     } finally { setBusy(false) }
@@ -265,7 +290,7 @@ export default function DocumentView() {
       setPaymentReference('')
       setPaymentNotes('')
       setSheet('')
-      setNotice(`Payment recorded. Invoice status is now ${String(data?.status || 'updated').replace('_', ' ')}.`)
+      setNotice(`Payment recorded. Invoice status is now ${String(data?.status || 'updated').replace('_', ' ')}.`, true)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not record this payment.')
     } finally { setBusy(false) }
@@ -308,7 +333,7 @@ export default function DocumentView() {
     <div className={`grid gap-5 ${zoom ? '' : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}>
       <div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
       <div className="space-y-3">
-        {notice && <Notice>{notice}</Notice>}
+        {notice && <Notice success={noticeSuccess}>{notice}</Notice>}
         <section className="workspace-card p-5">
           {isBlankTemplate || isCorporateWriteIn ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -378,9 +403,9 @@ export default function DocumentView() {
 
     {(sheet === 'share' || sheet === 'download') && <Sheet title={sheet === 'share' ? 'Share document' : 'Download document'} onClose={() => setSheet('')}>
       <div className="space-y-3">
-        <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void exportImage(sheet === 'share' ? 'share' : 'download')}>
+        <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void (sheet === 'share' && preparedImage ? sharePreparedImage() : exportImage(sheet === 'share' ? 'share' : 'download'))}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-600"><FileImage size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as Image' : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">High-quality PNG · Unlimited</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? (preparedImage ? 'Image ready — tap to share' : busy ? 'Preparing image…' : 'Share as Image') : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">{sheet === 'share' && preparedImage ? 'Tap to open your device share menu' : 'High-quality PNG · Unlimited'}</span></span>
           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
         </button>
 

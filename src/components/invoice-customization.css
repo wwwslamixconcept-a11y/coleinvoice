@@ -8,7 +8,11 @@
   font-size: calc(clamp(8px, 1.6vw, 13px) * var(--invoice-font-scale, 1)) !important;
 }
 
-.invoice-customization-root .invoice-preview[data-template="blank"] {\n  font-size: calc(clamp(7px, 1.45vw, 12px) * var(--invoice-font-scale, 1)) !important;\n}\n\n.invoice-customization-root .invoice-preview[data-template="corporate-write-in"] {
+.invoice-customization-root .invoice-preview[data-template="blank"] {
+  font-size: calc(clamp(7px, 1.45vw, 12px) * var(--invoice-font-scale, 1)) !important;
+}
+
+.invoice-customization-root .invoice-preview[data-template="corporate-write-in"] {
   font-size: calc(clamp(5px, 1.55vw, 10px) * var(--invoice-font-scale, 1)) !important;
 }
 

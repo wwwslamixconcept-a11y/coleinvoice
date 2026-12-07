@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 
 export interface SubscriptionInfo {
   status: string
-  plan_type: 'monthly' | 'lifetime' | null
+  plan_type: 'monthly' | 'yearly' | 'lifetime' | null
   expires_at: string | null
   is_premium: boolean
 }
@@ -48,7 +48,7 @@ export async function submitPaymentRequest(
   amount: number,
   paymentReference: string,
   receiptUrl: string,
-  planType: 'monthly' | 'lifetime' = 'monthly'
+  planType: 'monthly' | 'yearly' | 'lifetime' = 'monthly'
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.from('payment_requests').insert({
     amount,

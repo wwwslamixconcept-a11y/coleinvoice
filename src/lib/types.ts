@@ -4,7 +4,7 @@ export type SubscriptionStatus = 'free' | 'active' | 'pending' | 'expired' | 'su
 
 export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 
-export type PaidPlanType = 'monthly' | 'lifetime'
+export type PaidPlanType = 'monthly' | 'yearly' | 'lifetime'
 
 export type PrintFormat = 'round' | 'oval' | 'portrait' | 'landscape'
 

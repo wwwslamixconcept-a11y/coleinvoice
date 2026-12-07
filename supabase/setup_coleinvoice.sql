@@ -141,7 +141,7 @@ create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users(id) on delete cascade,
   status text not null default 'free' check (status in ('free', 'active', 'pending', 'expired', 'suspended')),
-  plan_type text not null default 'monthly' check (plan_type in ('monthly', 'lifetime')),
+  plan_type text not null default 'monthly' check (plan_type in ('monthly', 'yearly', 'lifetime')),
   activated_at timestamptz,
   expires_at timestamptz,
   created_at timestamptz not null default now()
@@ -157,7 +157,7 @@ create table if not exists public.payment_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   amount numeric not null,
-  plan_type text not null default 'monthly' check (plan_type in ('monthly', 'lifetime')),
+  plan_type text not null default 'monthly' check (plan_type in ('monthly', 'yearly', 'lifetime')),
   payment_reference text not null,
   receipt_url text not null,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
@@ -200,10 +200,10 @@ on conflict (id) do nothing;
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'subscriptions_plan_type_valid' and conrelid = 'public.subscriptions'::regclass) then
-    alter table public.subscriptions add constraint subscriptions_plan_type_valid check (plan_type in ('monthly', 'lifetime')) not valid;
+    alter table public.subscriptions add constraint subscriptions_plan_type_valid check (plan_type in ('monthly', 'yearly', 'lifetime')) not valid;
   end if;
   if not exists (select 1 from pg_constraint where conname = 'payment_requests_plan_type_valid' and conrelid = 'public.payment_requests'::regclass) then
-    alter table public.payment_requests add constraint payment_requests_plan_type_valid check (plan_type in ('monthly', 'lifetime')) not valid;
+    alter table public.payment_requests add constraint payment_requests_plan_type_valid check (plan_type in ('monthly', 'yearly', 'lifetime')) not valid;
   end if;
   if not exists (select 1 from pg_constraint where conname = 'documents_template_valid' and conrelid = 'public.documents'::regclass) then
     alter table public.documents add constraint documents_template_valid check (template_id in ('classic','blue','green','gold','dark','minimal','prism','corporate')) not valid;
@@ -298,7 +298,7 @@ with check (
   and length(trim(payment_reference)) > 0
   and (
     (plan_type = 'monthly' and amount = (select subscription_price from public.admin_settings where id = 1))
-    or (plan_type = 'lifetime' and amount = 20000)
+    or (plan_type in ('yearly', 'lifetime') and amount = 20000)
   )
 );
 
@@ -453,6 +453,9 @@ begin
     return jsonb_build_object('error', 'This payment request has already been reviewed.');
   end if;
 
+  -- Serialize approvals for the same account, including different payment requests.
+  perform 1 from public.profiles where id = v_request.user_id for update;
+
   if v_request.plan_type = 'lifetime' then
     update public.payment_requests
       set status = 'approved', reviewed_at = now(), reviewed_by = auth.uid()
@@ -469,7 +472,7 @@ begin
     return jsonb_build_object('success', true, 'plan_type', 'lifetime', 'expires_at', null);
   end if;
 
-  -- A lifetime subscription must never be downgraded by a monthly approval.
+  -- Never downgrade an existing lifetime or unexpired yearly subscription.
   if exists (
     select 1 from public.subscriptions
     where user_id = v_request.user_id and status = 'active' and plan_type = 'lifetime'
@@ -477,20 +480,27 @@ begin
     return jsonb_build_object('error', 'This user already has lifetime access.');
   end if;
 
+  if v_request.plan_type = 'monthly' and exists (
+    select 1 from public.subscriptions where user_id = v_request.user_id
+    and status = 'active' and plan_type = 'yearly' and expires_at > now()
+  ) then
+    return jsonb_build_object('error', 'This user already has active yearly access.');
+  end if;
+
   update public.payment_requests
     set status = 'approved', reviewed_at = now(), reviewed_by = auth.uid()
     where id = p_payment_id;
 
   insert into public.subscriptions as current_subscription (user_id, status, plan_type, activated_at, expires_at)
-  values (v_request.user_id, 'active', 'monthly', now(), now() + interval '30 days')
+  values (v_request.user_id, 'active', v_request.plan_type, now(), now() + case when v_request.plan_type = 'yearly' then interval '1 year' else interval '30 days' end)
   on conflict (user_id) do update
     set status = 'active',
-        plan_type = 'monthly',
+        plan_type = v_request.plan_type,
         activated_at = now(),
-        expires_at = greatest(now(), coalesce(current_subscription.expires_at, now())) + interval '30 days'
+        expires_at = greatest(now(), coalesce(current_subscription.expires_at, now())) + case when v_request.plan_type = 'yearly' then interval '1 year' else interval '30 days' end
   returning expires_at into v_expires_at;
 
-  return jsonb_build_object('success', true, 'plan_type', 'monthly', 'expires_at', v_expires_at);
+  return jsonb_build_object('success', true, 'plan_type', v_request.plan_type, 'expires_at', v_expires_at);
 end;
 $$;
 
@@ -553,6 +563,8 @@ begin
   if p_status = 'active' then
     if v_plan_type = 'lifetime' then
       v_expires_at := null;
+    elsif v_plan_type = 'yearly' then
+      v_expires_at := now() + interval '1 year';
     else
       v_plan_type := 'monthly';
       v_expires_at := now() + interval '30 days';
@@ -631,7 +643,7 @@ begin
   select * into v_settings from public.admin_settings where id = 1;
 
   if v_subscription.status = 'active'
-    and v_subscription.plan_type = 'monthly'
+    and v_subscription.plan_type in ('monthly', 'yearly')
     and v_subscription.expires_at is not null
     and now() > v_subscription.expires_at then
     update public.subscriptions set status = 'expired' where user_id = auth.uid();
@@ -692,7 +704,7 @@ begin
   end if;
 
   if v_subscription.status = 'active'
-    and v_subscription.plan_type = 'monthly'
+    and v_subscription.plan_type in ('monthly', 'yearly')
     and v_subscription.expires_at is not null
     and now() > v_subscription.expires_at then
     update public.subscriptions set status = 'expired' where user_id = auth.uid();

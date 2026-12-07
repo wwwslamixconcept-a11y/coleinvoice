@@ -35,5 +35,3 @@ ColeInvoice is the rebranded version of the existing invoice, receipt and estima
 - Domain and trademark availability have not been confirmed. Search the relevant trademark registry and a domain registrar before making a permanent public commitment.
 - No live GitHub repository, Vercel project, Bolt project, domain or database was changed by preparing this source archive.
 ColeInvoice deployment test.
-Cole
-

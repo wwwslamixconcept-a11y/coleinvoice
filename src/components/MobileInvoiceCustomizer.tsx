@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronLeft,
@@ -73,6 +73,38 @@ function TemplateThumbnail({ template }: { template: Template }) {
     <div className="mobile-template-thumbnail" aria-hidden="true">
       <div className="mobile-template-thumbnail__page">
         <InvoicePreview doc={PREVIEW_DOCUMENT} template={template.id} />
+      </div>
+    </div>
+  )
+}
+
+// Lay out the document at its normal paper width, then scale the whole page.
+// This prevents narrow viewports from wrapping INVOICE or squeezing columns.
+function LivePaper({ doc }: { doc: DocumentData }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ scale: 0.5, height: 453 })
+  useLayoutEffect(() => {
+    const frameEl = frame.current
+    const pageEl = page.current
+    if (!frameEl || !pageEl) return
+    const measure = () => {
+      const scale = Math.min(1, frameEl.clientWidth / 640)
+      const height = Math.ceil(pageEl.offsetHeight * scale)
+      setSize(previous => previous.scale === scale && previous.height === height ? previous : { scale, height })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(frameEl)
+    observer.observe(pageEl)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={frame} className="mobile-customizer-preview-paper">
+      <div className="mobile-customizer-paper-frame" style={{ height: size.height }}>
+        <div ref={page} className="mobile-customizer-paper-page" style={{ transform: `scale(${size.scale})` }}>
+          <InvoicePreview doc={doc}/>
+        </div>
       </div>
     </div>
   )
@@ -172,9 +204,7 @@ export default function MobileInvoiceCustomizer({
 
       <main className="mobile-customizer-preview-region">
         <div className="mobile-customizer-preview-scroll">
-          <div className="mobile-customizer-preview-paper">
-            <InvoicePreview doc={doc}/>
-          </div>
+          <LivePaper doc={doc}/>
         </div>
       </main>
 

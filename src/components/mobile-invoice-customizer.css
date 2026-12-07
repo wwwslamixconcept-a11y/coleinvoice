@@ -70,7 +70,7 @@
 .mobile-customizer-preview-region {
   display: flex;
   flex: 1 1 auto;
-  min-height: 220px;
+  min-height: 0;
   align-items: flex-start;
   justify-content: center;
   overflow: hidden;
@@ -79,7 +79,7 @@
 
 .mobile-customizer-preview-scroll {
   width: 100%;
-  max-width: 440px;
+  max-width: 640px;
   height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
@@ -105,9 +105,10 @@
 
 .mobile-customizer-panel {
   flex: 0 0 auto;
-  min-height: 190px;
-  max-height: 238px;
-  overflow: hidden;
+  min-height: 0;
+  max-height: min(238px, 40dvh);
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #fff;
   border-top: 1px solid #e8ebf2;
   box-shadow: 0 -5px 18px rgba(15, 23, 42, .035);
@@ -156,8 +157,9 @@
 
 .mobile-customizer-template-carousel {
   display: flex;
-  gap: 10px;
-  height: 178px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  height: 153px;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 9px 16px 12px;
@@ -168,7 +170,7 @@
 
 .mobile-customizer-template-card {
   display: flex;
-  flex: 0 0 104px;
+  flex: 0 0 88px;
   min-width: 0;
   flex-direction: column;
   align-items: stretch;
@@ -179,7 +181,7 @@
 .mobile-customizer-template-art {
   position: relative;
   display: block;
-  height: 132px;
+  height: 124px;
   overflow: hidden;
   border: 1px solid #e2e7f0;
   border-radius: 9px;
@@ -205,7 +207,7 @@
   left: 0;
   width: 640px;
   min-height: 900px;
-  transform: scale(.16);
+  transform: scale(.134375);
   transform-origin: top left;
   pointer-events: none;
 }
@@ -255,7 +257,8 @@
 
 .mobile-customizer-tool-panel {
   display: flex;
-  min-height: 190px;
+  min-height: 0;
+  max-height: min(238px, 40dvh);
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
@@ -445,13 +448,57 @@
 }
 
 @media (max-height: 720px) {
-  .mobile-customizer-preview-region { min-height: 180px; }
-  .mobile-customizer-panel { min-height: 166px; max-height: 205px; }
-  .mobile-customizer-template-carousel { height: 145px; }
-  .mobile-customizer-template-art { height: 105px; }
-  .mobile-customizer-tool-panel { min-height: 166px; }
+  .mobile-customizer-panel { min-height: 0; max-height: min(205px, 40dvh); }
+  .mobile-customizer-template-carousel { height: 153px; }
+  .mobile-customizer-tool-panel { max-height: min(205px, 40dvh); }
 }
 
+/* Same workspace at every viewport; no legacy grid fallback. */
+.mobile-customizer-paper-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .14);
+}
+.mobile-customizer-paper-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 640px;
+  transform-origin: top left;
+}
+.mobile-customizer-paper-page .invoice-preview,
+.mobile-template-thumbnail__page .invoice-preview {
+  min-height: 906px !important;
+  font-size: calc(13px * var(--invoice-font-scale, 1)) !important;
+  box-shadow: none !important;
+}
+.mobile-customizer-paper-page .invoice-preview[data-template="blank"],
+.mobile-template-thumbnail__page .invoice-preview[data-template="blank"] {
+  font-size: calc(12px * var(--invoice-font-scale, 1)) !important;
+}
+.mobile-customizer-paper-page .invoice-preview[data-template="corporate-write-in"],
+.mobile-template-thumbnail__page .invoice-preview[data-template="corporate-write-in"] {
+  font-size: calc(10px * var(--invoice-font-scale, 1)) !important;
+}
+.mobile-customizer-paper-page .invoice-preview--manual,
+.mobile-template-thumbnail__page .invoice-preview--manual {
+  font-size: calc(12px * var(--invoice-font-scale, 1)) !important;
+}
+.mobile-customizer-template-carousel { touch-action: pan-x; }
+.mobile-customizer-categories { touch-action: pan-x; }
+.mobile-customizer-preview-scroll { touch-action: pan-y; }
 @media (min-width: 768px) {
-  .mobile-invoice-customizer { display: none; }
+  .mobile-customizer-preview-region { padding-top: 12px; }
+  .mobile-customizer-panel, .mobile-customizer-toolbar {
+    width: 100%;
+    max-width: 900px;
+    align-self: center;
+  }
+}
+@media (max-height: 450px) {
+  .mobile-customizer-header { flex-basis: 48px; }
+  .mobile-customizer-toolbar { min-height: 54px; }
+  .mobile-customizer-panel { max-height: 45dvh; overflow-y: auto; }
 }

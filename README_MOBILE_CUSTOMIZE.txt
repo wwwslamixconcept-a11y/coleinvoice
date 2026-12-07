@@ -2,12 +2,12 @@ COLEINVOICE — MOBILE INVOICE CUSTOMIZATION WORKSPACE
 =====================================================
 
 This update adds a mobile-first Customize workspace based on the supplied
-mobile reference image. Existing invoice template renderers and desktop
-template gallery are retained.
+mobile reference image. Existing invoice template renderers are retained.
+The old template gallery is no longer used by the document editor.
 
 MOBILE WORKSPACE
 ----------------
-- Full-screen Customize view opened from Templates on screens up to 767px.
+- Full-screen Customize view opened from Templates at every viewport width.
 - Large live A4 invoice preview.
 - Swipeable Recommended / Simple / Classic / Professional / Creative /
   Luxury / Housing / Printing / Manual category row.
@@ -40,7 +40,7 @@ DEPLOY
 ------
 1. Extract the ZIP into the root of the existing ColeInvoice project.
 2. Allow the included source files to replace their matching project files.
-3. Run the SQL migration above once in Supabase.
+3. If the customization migration already ran successfully, do not run it again.
 4. Push the updated project to the GitHub branch connected to Vercel.
 
 The existing template IDs and premium access rules are preserved, including the

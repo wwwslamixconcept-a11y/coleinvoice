@@ -1,9 +1,9 @@
 /* Cache only the generic offline notice. Never cache invoices, auth or API responses. */
-const CACHE = 'coleinvoice-offline-v2';
+const CACHE = 'coleinvoice-offline-v4';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

@@ -57,13 +57,14 @@ export default function AdminDashboard() {
     revenue: payments.filter((p) => p.status === 'approved').reduce((sum, p) => sum + Number(p.amount), 0),
   }
 
-  const handleApprove = async (paymentId: string, planType: 'monthly' | 'yearly' | 'lifetime' = 'monthly') => {
+  const handleApprove = async (paymentId: string, planType: string = 'monthly') => {
     setError(null)
+    if (planType !== 'monthly' && planType !== 'yearly') { setError('This plan is no longer available.'); return }
     const { data, error } = await supabase.rpc('approve_payment', { p_payment_id: paymentId })
     if (error || (data && data.error)) {
       setError(error?.message || data?.error || 'Failed to approve payment.')
     } else {
-      setSuccess(planType === 'lifetime' ? 'Payment approved. Lifetime access activated.' : planType === 'yearly' ? 'Payment approved. Yearly Premium activated for one year.' : 'Payment approved. Monthly Premium activated for 30 days.')
+      setSuccess(planType === 'yearly' ? 'Payment approved. Yearly Premium activated for one year.' : 'Payment approved. Monthly Premium activated for 30 days.')
       loadData()
     }
   }
@@ -242,7 +243,7 @@ export default function AdminDashboard() {
                         sub?.status === 'active' ? 'bg-green-50 text-green-700' :
                         'bg-slate-100 text-slate-600'
                       }`}>
-                        {u.is_admin ? 'Admin' : sub?.status === 'active' ? (sub.plan_type === 'lifetime' ? 'Lifetime' : sub.plan_type === 'yearly' ? 'Yearly Premium' : 'Premium') : 'Free'}
+                        {u.is_admin ? 'Admin' : sub?.status === 'active' ? (sub.plan_type === 'yearly' ? 'Yearly Premium' : 'Premium') : 'Free'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600">
@@ -310,14 +311,14 @@ export default function AdminDashboard() {
                         sub.status === 'expired' ? 'bg-slate-100 text-slate-600' :
                         'bg-slate-100 text-slate-600'
                       }`}>
-                        {sub.status === 'active' ? (sub.plan_type === 'lifetime' ? 'Lifetime' : sub.plan_type === 'yearly' ? 'Yearly Premium' : 'Monthly Premium') : sub.status}
+                        {sub.status === 'active' ? (sub.plan_type === 'yearly' ? 'Yearly Premium' : 'Monthly Premium') : sub.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600">
                       {sub.activated_at ? new Date(sub.activated_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600">
-                      {sub.plan_type === 'lifetime' && sub.status === 'active' ? 'Never' : sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : '—'}
+                      {sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
@@ -476,7 +477,7 @@ function PaymentCard({ payment, userEmail, onApprove, onReject }: {
             </span>
           </div>
           <div className="mt-2 space-y-1 text-sm text-slate-600">
-            <p>Plan: <span className="font-medium text-slate-900">{payment.plan_type === 'lifetime' ? 'Lifetime' : payment.plan_type === 'yearly' ? 'Yearly Premium' : 'Monthly Premium'}</span></p>
+            <p>Plan: <span className="font-medium text-slate-900">{payment.plan_type === 'yearly' ? 'Yearly Premium' : payment.plan_type === 'monthly' ? 'Monthly Premium' : 'Retired plan'}</span></p>
             <p>Amount: <span className="font-medium text-slate-900">₦{Number(payment.amount).toLocaleString()}</span></p>
             <p>Reference: <span className="font-medium text-slate-900">{payment.payment_reference}</span></p>
             <p>Submitted: {new Date(payment.created_at).toLocaleString()}</p>
@@ -486,7 +487,7 @@ function PaymentCard({ payment, userEmail, onApprove, onReject }: {
 
         {payment.status === 'pending' && (
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button onClick={onApprove} className="btn-primary text-sm">
+            <button onClick={onApprove} disabled={payment.plan_type !== 'monthly' && payment.plan_type !== 'yearly'} className="btn-primary text-sm">
               <CheckCircle className="h-4 w-4" /> Approve
             </button>
             <button onClick={() => setShowReject(true)} className="btn-danger text-sm">

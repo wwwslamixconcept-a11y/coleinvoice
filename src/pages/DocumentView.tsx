@@ -23,10 +23,10 @@ export default function DocumentView() {
   const [payments, setPayments] = useState<InvoicePayment[]>([])
   const [loading, setLoading] = useState(true)
   const location = useLocation()
-  const [notice, setNoticeText] = useState('')
-  const [noticeSuccess, setNoticeSuccess] = useState(false)
+  const [notification, setNotification] = useState({ message: '', success: false })
+  const { message: notice, success: noticeSuccess } = notification
   const [preparedImage, setPreparedImage] = useState<File | null>(null)
-  const setNotice = (message: string, success = false) => { setNoticeText(message); setNoticeSuccess(success) }
+  const setNotice = (message: string, success = false) => setNotification({ message, success })
   useEffect(() => {
     if (location.state?.saved) {
       setNotice('Document saved successfully.', true)

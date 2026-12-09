@@ -129,9 +129,9 @@ export default function Pricing() {
             <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
               <CheckCircle className="h-6 w-6 text-green-600" />
               <div>
-                <p className="font-semibold text-green-900">{subscription.plan_type === 'lifetime' ? "You're on Lifetime" : subscription.plan_type === 'yearly' ? "You're on Yearly Premium" : "You're on Premium"}</p>
+                <p className="font-semibold text-green-900">{subscription.plan_type === 'yearly' ? "You're on Yearly Premium" : "You're on Premium"}</p>
                 <p className="text-sm text-green-700">
-                  {subscription.plan_type === 'lifetime' ? 'Lifetime access · no renewal' : subscription.expires_at ? `Active until ${new Date(subscription.expires_at).toLocaleDateString()}` : 'Premium access active'}
+                  {subscription.expires_at ? `Active until ${new Date(subscription.expires_at).toLocaleDateString()}` : 'Premium access active'}
                 </p>
               </div>
             </div>
@@ -176,7 +176,7 @@ export default function Pricing() {
             <Link to="/register" className="btn-secondary mt-8 w-full justify-center">Start Free</Link>
           ) : (
             <div className="mt-8 rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-600">
-              You're currently on this plan
+              {subscription?.is_premium ? 'Free features included' : "You're currently on this plan"}
             </div>
           )}
         </div>
@@ -202,7 +202,7 @@ export default function Pricing() {
           </ul>
           {user && subscription?.is_premium ? (
             <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">
-              {subscription.plan_type === 'lifetime' ? 'Included in Lifetime' : subscription.plan_type === 'yearly' ? 'Included in Yearly Premium' : 'Premium Active'}
+              {subscription.plan_type === 'yearly' ? 'Included in Yearly Premium' : 'Premium Active'}
             </div>
           ) : user ? (
             <button
@@ -232,9 +232,7 @@ export default function Pricing() {
               </li>
             ))}
           </ul>
-          {user && subscription?.is_premium && subscription.plan_type === 'lifetime' ? (
-            <div className="mt-8 rounded-lg bg-green-50 p-3 text-center text-sm font-medium text-green-700">Included in Lifetime</div>
-          ) : user ? (
+          {user ? (
             <button disabled={!settings} onClick={() => { setSelectedPlan('yearly'); setError(null); setSuccess(null); setShowPaymentForm(true) }} className="btn-primary mt-8 w-full justify-center">
               {subscription?.is_premium && subscription.plan_type === 'yearly' ? 'Renew Yearly Premium' : 'Get Yearly Premium'}
             </button>
@@ -264,7 +262,7 @@ export default function Pricing() {
                      <Clock className="h-5 w-5" />}
                   </div>
                   <div>
-                    <p className="font-medium text-slate-900">₦{payment.amount.toLocaleString()} · {payment.plan_type === 'lifetime' ? 'Lifetime' : payment.plan_type === 'yearly' ? 'Yearly Premium' : 'Monthly Premium'}</p>
+                    <p className="font-medium text-slate-900">₦{payment.amount.toLocaleString()} · {payment.plan_type === 'yearly' ? 'Yearly Premium' : payment.plan_type === 'monthly' ? 'Monthly Premium' : 'Retired plan'}</p>
                     <p className="text-sm text-slate-500">Ref: {payment.payment_reference}</p>
                     {payment.admin_note && (
                       <p className="text-xs text-slate-500 mt-1">Admin note: {payment.admin_note}</p>

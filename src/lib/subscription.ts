@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 
 export interface SubscriptionInfo {
   status: string
-  plan_type: 'monthly' | 'yearly' | 'lifetime' | null
+  plan_type: 'monthly' | 'yearly' | null
   expires_at: string | null
   is_premium: boolean
 }
@@ -13,7 +13,9 @@ export async function getSubscriptionStatus(): Promise<SubscriptionInfo> {
     console.error('Error getting subscription status:', error)
     return { status: 'free', plan_type: null, expires_at: null, is_premium: false }
   }
-  return data as SubscriptionInfo
+  const subscription = data as SubscriptionInfo | null
+  if (!subscription || (subscription.plan_type !== 'monthly' && subscription.plan_type !== 'yearly')) return { status: 'free', plan_type: null, expires_at: null, is_premium: false }
+  return subscription
 }
 
 export interface PdfDownloadStatus {

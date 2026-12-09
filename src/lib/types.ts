@@ -4,7 +4,7 @@ export type SubscriptionStatus = 'free' | 'active' | 'pending' | 'expired' | 'su
 
 export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 
-export type PaidPlanType = 'monthly' | 'yearly' | 'lifetime'
+export type PaidPlanType = 'monthly' | 'yearly'
 
 export type PrintFormat = 'round' | 'oval' | 'portrait' | 'landscape'
 
@@ -115,7 +115,7 @@ export interface PaymentRequest {
   id: string
   user_id: string
   amount: number
-  plan_type: PaidPlanType
+  plan_type: string
   payment_reference: string
   receipt_url: string
   status: PaymentStatus
@@ -134,7 +134,6 @@ export interface AdminSettings {
   account_name: string
   free_pdf_limit: number
   website_url: string
-  lifetime_plan_enabled: boolean
 }
 
 export interface UserProfile {

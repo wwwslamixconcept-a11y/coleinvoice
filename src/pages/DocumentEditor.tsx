@@ -4,7 +4,8 @@ import { Banknote, CreditCard, Crown, FileText, LayoutTemplate, ListPlus, Slider
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { getSubscriptionStatus } from '../lib/subscription'
-import { uploadLogo, uploadPrintReference, uploadSignature } from '../lib/storage'
+import { uploadLogo, uploadPrintReference } from '../lib/storage'
+import { cleanSignature } from '../lib/signature'
 import { calculateTotal, createEmptyDocument, formatCurrency, CURRENCIES } from '../lib/calculations'
 import { templateFor, type TemplateId } from '../lib/templates'
 import { resolveInvoiceCustomization, type Customer, type DocumentData, type InvoiceCustomization, type LineItem, type PrintFormat } from '../lib/types'
@@ -92,7 +93,7 @@ export default function DocumentEditor(){
   if(!file||!user)return
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){setError('Use a PNG, JPEG or WebP signature image under 2 MB.');return}
   setBusy(true);setError('')
-  try{const result=await uploadSignature(file,user.id);if(result.error||!result.url)throw new Error(result.error||'Could not upload the signature.');updateCustomization({signatureUrl:result.url})}
+  try{const signatureUrl=await cleanSignature(file);updateCustomization({signatureUrl,showSignature:true})}
   catch(e){setError(e instanceof Error?e.message:'Could not upload the signature.')}
   finally{setBusy(false)}
  }

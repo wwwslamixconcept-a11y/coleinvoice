@@ -1,3 +1,5 @@
+import type { DocumentData } from '../lib/types'
+import { resolveInvoiceCustomization } from '../lib/types'
 import { useId } from 'react'
 
 function starburstPoints(): string {
@@ -56,4 +58,9 @@ export function InvoicePaymentStamp({ status }: { status: string }) {
       </svg>
     </div>
   )
+}
+
+export function AdjacentPaymentStamp({doc}: {doc: DocumentData}) {
+  if (doc.type !== 'invoice' || !resolveInvoiceCustomization(doc.customization).showPaidStamp || (doc.status !== 'paid' && doc.status !== 'partially_paid')) return null
+  return <div className="invoice-adjacent-stamp" data-invoice-option="paid-stamp"><InvoicePaymentStamp status={doc.status}/></div>
 }

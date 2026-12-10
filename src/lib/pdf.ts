@@ -931,7 +931,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     const panelHeight = (rows.length + 1) * 6 + 8
     const hasPrintWorksMockup = template.id === 'print-works' && Boolean(printReferenceDataUrl)
     const mockupHeight = 42
-    if (top + Math.max(panelHeight, hasPrintWorksMockup ? mockupHeight : 0) > PAGE_H - 35) {
+    if (top + Math.max(panelHeight + 16, hasPrintWorksMockup ? mockupHeight + 35 : 0) > PAGE_H - 35) {
       pdf.addPage()
       top = MARGIN
     }
@@ -996,9 +996,18 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     setText([255, 255, 255])
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(7.2 * invoiceFontScale(doc))
-    const totalLabel = doc.type === 'invoice' || doc.status === 'paid' ? 'BALANCE DUE' : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : 'TOTAL PAID'
+    const completed = doc.type === 'invoice' && doc.status === 'paid' && balance === 0
+    const totalLabel = doc.type === 'invoice' ? (completed ? 'PAYMENT COMPLETED' : 'BALANCE DUE') : doc.type === 'estimate' ? 'ESTIMATED TOTAL' : 'TOTAL PAID'
+    pdf.setFontSize(Math.min(7.2 * invoiceFontScale(doc), completed ? 6.4 : 8))
     pdf.text(totalLabel, panelX + 5, currentY + 4.8)
-    pdf.text(money(balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
+    pdf.text(money(completed ? amountPaid : balance), panelX + panelW - 5, currentY + 4.8, { align: 'right' })
+    if (doc.customization?.showPaidStamp !== false && doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
+      const cx = (MARGIN + panelX) / 2, cy = hasPrintWorksMockup ? Math.max(currentY, top + mockupHeight + 17) : Math.max(top + 16, currentY)
+      setDraw([180,35,24]); setText([180,35,24]); pdf.setLineWidth(.8); pdf.setFont('helvetica','bold')
+      if(doc.status==='paid'){pdf.circle(cx,cy,14,'S');pdf.setLineWidth(.45);pdf.circle(cx,cy,12,'S');pdf.setFontSize(11);pdf.text('PAID',cx,cy+3,{align:'center'});pdf.setFontSize(4.5);pdf.text('THANK YOU',cx,cy-7,{align:'center'});pdf.text('THANK YOU',cx,cy+9,{align:'center'})}
+      else {pdf.roundedRect(cx-32,cy-7,64,14,1,1,'S');pdf.roundedRect(cx-30,cy-5,60,10,1,1,'S');pdf.setFontSize(8);pdf.text('PART PAYMENT',cx,cy+2,{align:'center'})}
+      return Math.max(currentY+13,cy+17,hasPrintWorksMockup?top+mockupHeight+2:0)
+    }
     return Math.max(currentY + 13, hasPrintWorksMockup ? top + mockupHeight + 2 : 0)
   }
 
@@ -1028,7 +1037,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
     setDraw([148, 163, 184])
     pdf.setLineWidth(0.35)
     pdf.line(MARGIN + 4, top + 13, MARGIN + 62, top + 13)
-    if (signatureDataUrl) { try { pdf.addImage(signatureDataUrl, 'PNG', MARGIN + 4, top + 1, 58, 11, undefined, 'FAST') } catch { /* Signature remains optional if image embedding fails. */ } }
+    if (signatureDataUrl) { try { const props = pdf.getImageProperties(signatureDataUrl); const scale = Math.min(58 * (doc.customization?.signatureSize ?? 75) / 100 / props.width, 11 / props.height); pdf.addImage(signatureDataUrl, 'PNG', MARGIN + 4, top + 12 - props.height * scale, props.width * scale, props.height * scale, undefined, 'FAST') } catch { /* Signature remains optional if image embedding fails. */ } }
     setText(accent)
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(6.5 * invoiceFontScale(doc))
@@ -1076,49 +1085,7 @@ export async function generatePDF(doc: DocumentData, needsWatermark: boolean, we
   y = drawItems(y)
   y = drawTotals(y + 1)
 
-  if (doc.customization?.showPaidStamp !== false && doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
-    if (y + 42 > PAGE_H - 18) { pdf.addPage(); y = MARGIN }
-    const stampColor: RGB = [180, 35, 24]
-    setDraw(stampColor)
-    setFill(stampColor)
-    setText(stampColor)
-    pdf.setLineWidth(0.8)
-    if (doc.status === 'paid') {
-      const cx = PAGE_W / 2
-      const cy = y + 17
-      pdf.circle(cx, cy, 15, 'S')
-      pdf.setLineWidth(0.45)
-      pdf.circle(cx, cy, 12.7, 'S')
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(10.5 * invoiceFontScale(doc))
-      pdf.text('PAID', cx, cy + 2.8, { align: 'center' })
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(4.3 * invoiceFontScale(doc))
-      pdf.text('THANK YOU', cx, cy - 8.5, { align: 'center' })
-      pdf.text('THANK YOU', cx, cy + 9.5, { align: 'center' })
-      for (let i = 0; i < 24; i += 1) {
-        const angle = (i / 24) * Math.PI * 2
-        pdf.circle(cx + Math.cos(angle) * 16.2, cy + Math.sin(angle) * 16.2, 0.28, 'F')
-      }
-      y += 39
-    } else {
-      const stampW = 76
-      const stampH = 16
-      const stampX = (PAGE_W - stampW) / 2
-      pdf.roundedRect(stampX, y, stampW, stampH, 1.4, 1.4, 'S')
-      pdf.setLineWidth(0.45)
-      pdf.roundedRect(stampX + 1.8, y + 1.5, stampW - 3.6, stampH - 3, 0.8, 0.8, 'S')
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(8.2 * invoiceFontScale(doc))
-      pdf.text('PART PAYMENT', PAGE_W / 2, y + 10.2, { align: 'center' })
-      for (let i = 0; i < 28; i += 1) {
-        const x = stampX + 2 + (i % 14) * 5.5
-        const edgeY = i < 14 ? y - 0.6 : y + stampH + 0.6
-        pdf.circle(x, edgeY, 0.2, 'F')
-      }
-      y += 23
-    }
-  } else if (doc.customization?.showPaidStamp !== false && doc.type !== 'invoice' && doc.status === 'paid' && doc.paid_stamp !== false) {
+  if (doc.customization?.showPaidStamp !== false && doc.type !== 'invoice' && doc.status === 'paid' && doc.paid_stamp !== false) {
     if (y + 12 > PAGE_H - 20) { pdf.addPage(); y = MARGIN }
     setDraw([22, 125, 87]); setText([22, 125, 87]); pdf.setLineWidth(1)
     pdf.roundedRect(MARGIN, y, 25, 9, 1.5, 1.5, 'S')

@@ -70,12 +70,6 @@ export function InvoicePreview({
         <ExistingInvoicePreview doc={doc} totals={totals} template={selected.id}/>
       )}
 
-      {customization.showSignature && customization.signatureUrl && (
-        <div className="invoice-signature-overlay" data-invoice-option="signature">
-          <img src={customization.signatureUrl} alt="Authorised signature" crossOrigin="anonymous"/>
-        </div>
-      )}
-
       {showcaseStamp && (
         <div
           aria-hidden="true"

@@ -1,8 +1,9 @@
+import { SignatureInk } from './SignatureInk'
 import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
 import { calculateTotal, formatCurrency } from '../lib/calculations'
 import { templateFor, type TemplateLayout } from '../lib/templates'
-import { InvoicePaymentStamp } from './InvoicePaymentStamp'
+import { AdjacentPaymentStamp } from './InvoicePaymentStamp'
 
 type PreviewTotals = ReturnType<typeof calculateTotal>
 type StandardTemplateLayout = Exclude<TemplateLayout, 'manual' | 'blank'>
@@ -139,8 +140,8 @@ function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
         {doc.type !== 'invoice' && doc.status === 'paid' && <div className="flex justify-between gap-3 text-[.78em] text-slate-500"><span>Paid</span><span className="font-semibold text-emerald-700">{money(totals.total)}</span></div>}
       </div>
       <div className="invoice-total-due mt-3 flex items-center justify-between gap-3 rounded-lg p-3 text-white" style={{ background: variant === 'dark' ? '#111827' : color }}>
-        <span className="text-[.78em] font-extrabold uppercase tracking-wide">{doc.type === 'invoice' || doc.status === 'paid' ? 'Balance due' : doc.type === 'estimate' ? 'Estimated total' : 'Total paid'}</span>
-        <strong className="text-[1.12em]">{money(balance)}</strong>
+        <span className="text-[.78em] font-extrabold uppercase tracking-wide">{doc.type === 'invoice' ? (doc.status === 'paid' && balance === 0 ? 'Payment completed' : 'Balance due') : doc.type === 'estimate' ? 'Estimated total' : 'Total paid'}</span>
+        <strong className="text-[1.12em]">{money(doc.type === 'invoice' && doc.status === 'paid' && balance === 0 ? amountPaid : balance)}</strong>
       </div>
     </div>
   )
@@ -160,16 +161,16 @@ function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) 
 }
 
 function PaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.type === 'invoice') return <div data-invoice-option="paid-stamp"><InvoicePaymentStamp status={doc.status}/></div>
+  if (doc.type === 'invoice') return null
   if (doc.status !== 'paid' || doc.paid_stamp === false) return null
   return <div data-invoice-option="paid-stamp" className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
 }
 
-function SignaturePanel({ accent, inverse = false }: { accent: string; inverse?: boolean }) {
+function SignaturePanel({ doc, accent, inverse = false }: { doc: DocumentData; accent: string; inverse?: boolean }) {
   return (
     <div data-invoice-option="signature" className={`invoice-signature-panel mt-7 grid grid-cols-2 items-end gap-5 ${inverse ? 'invoice-signature-panel--inverse' : ''}`}>
       <div className="min-w-0">
-        <div className="mb-2 h-7 border-b" style={{ borderColor: inverse ? 'rgba(255,255,255,.55)' : '#94a3b8' }} />
+        <SignatureInk doc={doc}/><div className="mb-2 h-7 border-b" style={{ borderColor: inverse ? 'rgba(255,255,255,.55)' : '#94a3b8' }} />
         <p className="text-[.62em] font-extrabold uppercase tracking-[.16em]" style={{ color: inverse ? '#e2e8f0' : accent }}>Authorized signature</p>
       </div>
       <p className="pb-1 text-right text-[.78em] font-semibold" style={{ color: inverse ? '#e2e8f0' : '#64748b' }}>Thank you for your business.</p>
@@ -191,8 +192,9 @@ function ClassicLayout({ doc, totals, color, money }: { doc: DocumentData; total
       <MetaPanel doc={doc} accent={color}/>
     </div>
     <ItemsTable doc={doc} color={color} money={money}/>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money}/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money}/></div></div>
     <PaidStamp doc={doc}/>
+    {doc.customization?.signatureUrl && <SignaturePanel doc={doc} accent={color}/>}
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -211,8 +213,9 @@ function OceanLayout({ doc, totals, color, money }: { doc: DocumentData; totals:
       <MetaPanel doc={doc} accent={color} soft/>
     </div>
     <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
     <PaidStamp doc={doc}/>
+    {doc.customization?.signatureUrl && <SignaturePanel doc={doc} accent={color}/>}
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -231,8 +234,9 @@ function ModernLayout({ doc, totals, color, money }: { doc: DocumentData; totals
       <MetaPanel doc={doc} accent={color} soft/>
     </div>
     <ItemsTable doc={doc} color={color} money={money} variant="minimal"/>
-    <div className="mt-5 flex justify-end"><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[60%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
     <PaidStamp doc={doc}/>
+    {doc.customization?.signatureUrl && <SignaturePanel doc={doc} accent={color}/>}
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -253,9 +257,9 @@ function AuroraLayout({ doc, totals, color, money }: { doc: DocumentData; totals
       <MetaPanel doc={doc} accent={color}/>
     </div>
     <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
     <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
+    <SignaturePanel doc={doc} accent={color}/>
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -277,8 +281,9 @@ function PrismLayout({ doc, totals, color, money }: { doc: DocumentData; totals:
       <MetaPanel doc={doc} accent={color}/>
     </div>
     <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="dark"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
     <PaidStamp doc={doc}/>
+    {doc.customization?.signatureUrl && <SignaturePanel doc={doc} accent={color}/>}
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -300,9 +305,9 @@ function MidnightLayout({ doc, totals, color, money }: { doc: DocumentData; tota
       <MetaPanel doc={doc} accent={color} soft/>
     </div>
     <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="dark"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="dark"/></div></div>
     <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
+    <SignaturePanel doc={doc} accent={color}/>
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -318,8 +323,9 @@ function BlueprintLayout({ doc, totals, color, money }: { doc: DocumentData; tot
       <MetaPanel doc={doc} accent={color}/>
     </div>
     <ItemsTable doc={doc} color={color} money={money} variant="minimal"/>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="outline"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="outline"/></div></div>
     <PaidStamp doc={doc}/>
+    {doc.customization?.signatureUrl && <SignaturePanel doc={doc} accent={color}/>}
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }
@@ -340,9 +346,9 @@ function CorporateLayout({ doc, totals, color, money }: { doc: DocumentData; tot
       <MetaPanel doc={doc} accent={color}/>
     </div>
     <div className="mt-5"><ItemsTable doc={doc} color={color} money={money} variant="zebra"/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[62%]"><TotalsPanel doc={doc} totals={totals} color={color} money={money} variant="accent"/></div></div>
     <PaidStamp doc={doc}/>
-    <SignaturePanel accent={color}/>
+    <SignaturePanel doc={doc} accent={color}/>
     <DocumentFooter doc={doc} accent={color}/>
   </>
 }

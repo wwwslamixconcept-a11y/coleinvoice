@@ -1,3 +1,4 @@
+import SignaturePad from './SignaturePad'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
@@ -167,6 +168,9 @@ export default function MobileInvoiceCustomizer({
   const [activeTool, setActiveTool] = useState<Tool>('templates')
   const logoInput = useRef<HTMLInputElement>(null)
   const signatureInput = useRef<HTMLInputElement>(null)
+  const [signatureMode,setSignatureMode]=useState<'draw'|'upload'>('draw')
+  const [signatureNotice,setSignatureNotice]=useState('')
+  const signatureKey=`coleinvoice-signature:${doc.user_id}`
   const customization = resolveInvoiceCustomization(doc.customization)
   const visibleTemplates = useMemo(
     () => category === 'Recommended'
@@ -337,15 +341,20 @@ export default function MobileInvoiceCustomizer({
           <div className="mobile-customizer-tool-panel mobile-customizer-upload-panel">
             <div>
               <h2>Signature</h2>
-              <p>Upload a transparent PNG or an image of your authorised signature.</p>
+              <p>Draw your signature or upload dark ink on plain light paper. Background removal happens on your device.</p>
             </div>
+            <div className="mobile-customizer-upload-actions"><button type="button" className="mobile-customizer-secondary-action" aria-pressed={signatureMode==='draw'} onClick={()=>setSignatureMode('draw')}>Draw signature</button><button type="button" className="mobile-customizer-secondary-action" aria-pressed={signatureMode==='upload'} onClick={()=>setSignatureMode('upload')}>Upload signature</button></div>
+            {signatureMode==='draw' && <SignaturePad onUse={onSignatureUpload} disabled={saving}/>}
             {customization.signatureUrl && <img className="mobile-customizer-upload-preview mobile-customizer-signature-preview" src={customization.signatureUrl} alt="Current signature"/>}
             <div className="mobile-customizer-upload-actions">
-              <button type="button" className="mobile-customizer-primary-action" onClick={() => signatureInput.current?.click()}>
+              {signatureMode==='upload' && <button type="button" disabled={saving} className="mobile-customizer-primary-action" onClick={() => signatureInput.current?.click()}>
                 <Upload size={16}/> {customization.signatureUrl ? 'Change signature' : 'Upload signature'}
-              </button>
+              </button>}
               {customization.signatureUrl && <button type="button" className="mobile-customizer-secondary-action" onClick={onRemoveSignature}>Remove</button>}
             </div>
+            {customization.signatureUrl && <><label>Signature size <input type="range" min={35} max={100} value={customization.signatureSize??75} onChange={e=>onCustomizationChange({signatureSize:Number(e.target.value)})}/></label><button type="button" className="mobile-customizer-secondary-action" onClick={()=>{try{localStorage.setItem(signatureKey,customization.signatureUrl!);setSignatureNotice('Signature saved on this device.')}catch{setSignatureNotice('Unable to save signature on this device.')}}}>Save for future invoices</button></>}
+            <div className="mobile-customizer-upload-actions"><button type="button" disabled={saving} className="mobile-customizer-secondary-action" onClick={()=>{try{const saved=localStorage.getItem(signatureKey);if(saved){onCustomizationChange({signatureUrl:saved,showSignature:true});setSignatureNotice('Saved signature applied.')}else setSignatureNotice('No saved signature on this device.')}catch{setSignatureNotice('Unable to read saved signature.')}}}>Use saved signature</button><button type="button" className="mobile-customizer-secondary-action" onClick={()=>{try{localStorage.removeItem(signatureKey);setSignatureNotice('Saved signature cleared.')}catch{setSignatureNotice('Unable to clear saved signature.')}}}>Forget saved signature</button></div>
+            {signatureNotice && <p role="status">{signatureNotice}</p>}
             <input
               ref={signatureInput}
               className="mobile-customizer-file-input"

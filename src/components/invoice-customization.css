@@ -64,3 +64,11 @@
   max-width: none !important;
   margin-left: 5.357% !important;
 }
+.invoice-adjacent-stamp { flex: 1 1 0; min-width: 0; align-self: center; padding: 0 3%; }
+.invoice-adjacent-stamp .invoice-payment-stamp { margin: 0; }
+.invoice-adjacent-stamp svg { width: 100%; max-width: 132px; }
+.invoice-summary-with-stamp { display:flex; align-items:center; justify-content:flex-end; gap: 8px; min-width:0; }
+.invoice-summary-with-stamp > section { flex: 0 1 72%; min-width:0; }
+.invoice-signature-ink { display:block; max-height:64px; object-fit:contain; object-position:left bottom; margin-bottom:2px; }
+.invoice-signature-standalone { width:42%; margin-top:16px; font-size:.72em; color:#64748b; }
+.invoice-signature-standalone > div { border-top:1px solid #94a3b8; padding-top:4px; }

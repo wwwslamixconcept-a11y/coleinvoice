@@ -17,6 +17,7 @@ export interface InvoiceCustomization {
   showNotes: boolean
   showPaidStamp: boolean
   showSignature: boolean
+  signatureSize?: number
   signatureUrl: string | null
 }
 
@@ -28,6 +29,7 @@ export const DEFAULT_INVOICE_CUSTOMIZATION: InvoiceCustomization = {
   showPaidStamp: true,
   showSignature: true,
   signatureUrl: null,
+  signatureSize: 75,
 }
 
 export function resolveInvoiceCustomization(

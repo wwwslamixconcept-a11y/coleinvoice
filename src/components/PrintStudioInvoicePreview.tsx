@@ -1,7 +1,8 @@
+import { SignatureInk } from './SignatureInk'
 import type { CSSProperties } from 'react'
 import type { DocumentData } from '../lib/types'
 import { calculateTotal, formatCurrency } from '../lib/calculations'
-import { InvoicePaymentStamp } from './InvoicePaymentStamp'
+import { AdjacentPaymentStamp } from './InvoicePaymentStamp'
 
 const FORMAT_LABELS = {
   round: 'ROUND',
@@ -137,7 +138,7 @@ export default function PrintStudioInvoicePreview({ doc }: { doc: DocumentData }
         </table>
       </section>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/>
         <div className="w-[68%] space-y-2 rounded-xl border border-slate-200 p-3">
           <div className="flex justify-between gap-3 text-[.76em] text-slate-500"><span>Subtotal</span><strong className="text-slate-800">{money(totals.subtotal)}</strong></div>
           {totals.discount > 0 && <div className="flex justify-between gap-3 text-[.76em] text-slate-500"><span>Discount</span><strong className="text-slate-800">{money(-totals.discount)}</strong></div>}
@@ -145,15 +146,13 @@ export default function PrintStudioInvoicePreview({ doc }: { doc: DocumentData }
           {(doc.shipping || 0) > 0 && <div className="flex justify-between gap-3 text-[.76em] text-slate-500"><span>Shipping</span><strong className="text-slate-800">{money(doc.shipping || 0)}</strong></div>}
           {amountPaid > 0 && <div className="flex justify-between gap-3 text-[.76em] text-slate-500"><span>Amount paid</span><strong className="text-emerald-700">{money(amountPaid)}</strong></div>}
           <div className="flex justify-between gap-3 rounded-lg bg-[#111827] p-3 text-white">
-            <span className="text-[.76em] font-black uppercase tracking-wide">{doc.type === 'invoice' ? 'Balance due' : doc.type === 'receipt' ? 'Total paid' : 'Estimated total'}</span>
-            <strong className="text-[1.05em]">{money(balance)}</strong>
+            <span className="text-[.76em] font-black uppercase tracking-wide">{doc.type === 'invoice' ? (doc.status === 'paid' && balance === 0 ? 'Payment completed' : 'Balance due') : doc.type === 'receipt' ? 'Total paid' : 'Estimated total'}</span>
+            <strong className="text-[1.05em]">{money(doc.type === 'invoice' && doc.status === 'paid' && balance === 0 ? amountPaid : balance)}</strong>
           </div>
         </div>
       </div>
 
-      <div data-invoice-option="paid-stamp"><InvoicePaymentStamp status={doc.status}/></div>
-
-      <footer className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
+      <SignatureInk doc={doc} standalone/><footer className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
         <div className="min-w-0" data-invoice-option="payment-method">
           {doc.payment_method && <><p className="mb-1 text-[.65em] font-black uppercase tracking-wider text-[#0E8A91]">Payment details</p><p className="whitespace-pre-wrap break-words text-[.72em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
         </div>

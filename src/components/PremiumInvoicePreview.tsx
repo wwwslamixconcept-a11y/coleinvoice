@@ -1,8 +1,9 @@
+import { SignatureInk } from './SignatureInk'
 import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
 import { calculateTotal, formatCurrency } from '../lib/calculations'
 import { templateFor } from '../lib/templates'
-import { InvoicePaymentStamp } from './InvoicePaymentStamp'
+import { AdjacentPaymentStamp } from './InvoicePaymentStamp'
 
 type Totals = ReturnType<typeof calculateTotal>
 
@@ -131,9 +132,9 @@ function Summary({ doc, totals, accent, money, dark = false, outline = false }: 
       </div>
       <div className="mt-3 flex items-center justify-between gap-3 rounded-lg p-3 text-white" style={{ background: dark ? '#171717' : accent }}>
         <span className="text-[.78em] font-extrabold uppercase tracking-wide">
-          {doc.type === 'invoice' || doc.status === 'paid' ? 'Balance due' : doc.type === 'estimate' ? 'Estimated total' : 'Total paid'}
+          {doc.type === 'invoice' ? (doc.status === 'paid' && balance === 0 ? 'Payment completed' : 'Balance due') : doc.type === 'estimate' ? 'Estimated total' : 'Total paid'}
         </span>
-        <strong className="text-[1.12em]">{money(balance)}</strong>
+        <strong className="text-[1.12em]">{money(doc.type === 'invoice' && doc.status === 'paid' && balance === 0 ? amountPaid : balance)}</strong>
       </div>
     </div>
   )
@@ -152,17 +153,17 @@ function Notes({ doc, accent }: { doc: DocumentData; accent: string }) {
   )
 }
 
-function Signature({ accent }: { accent: string }) {
+function Signature({ doc, accent }: { doc: DocumentData; accent: string }) {
   return (
-    <div className="mt-7 grid grid-cols-2 items-end gap-5 border-t border-slate-200 pt-4">
-      <div><div className="mb-2 h-7 border-b border-slate-400" /><p className="text-[.62em] font-extrabold uppercase tracking-[.16em]" style={{ color: accent }}>Authorized signature</p></div>
+    <div data-invoice-option="signature" className="mt-7 grid grid-cols-2 items-end gap-5 border-t border-slate-200 pt-4">
+      <div><SignatureInk doc={doc}/><div className="mb-2 h-7 border-b border-slate-400" /><p className="text-[.62em] font-extrabold uppercase tracking-[.16em]" style={{ color: accent }}>Authorized signature</p></div>
       <p className="pb-1 text-right text-[.78em] font-semibold text-slate-500">Thank you for your business.</p>
     </div>
   )
 }
 
 function ExistingPaidStamp({ doc }: { doc: DocumentData }) {
-  if (doc.type === 'invoice') return <InvoicePaymentStamp status={doc.status} />
+  if (doc.type === 'invoice') return null
   if (doc.status !== 'paid' || doc.paid_stamp === false) return null
   return <div className="mt-5 inline-block -rotate-6 rounded border-2 border-emerald-700 px-3 py-1 text-base font-black tracking-widest text-emerald-700">PAID</div>
 }
@@ -189,9 +190,9 @@ function PinkLayout({ doc, accent, money, totals }: LayoutProps) {
       <div className="rounded-xl bg-[#fff7fa] p-3"><p className="mb-2 text-[.68em] font-extrabold tracking-[.14em]" style={{ color: accent }}>DOCUMENT DETAILS</p><Meta doc={doc}/></div>
     </div>
     <Items doc={doc} accent={accent} money={money}/>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money}/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money}/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }
@@ -214,9 +215,9 @@ function RedLayout({ doc, accent, money, totals }: LayoutProps) {
       <Details doc={doc} accent={accent} soft/>
     </div>
     <div className="mt-5"><Items doc={doc} accent={accent} money={money} dark/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }
@@ -239,9 +240,9 @@ function BlackLayout({ doc, accent, money, totals }: LayoutProps) {
       <Details doc={doc} accent={accent}/>
     </div>
     <div className="mt-5"><Items doc={doc} accent={accent} money={money} dark/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }
@@ -264,9 +265,9 @@ function GoldWhiteLayout({ doc, accent, money, totals }: LayoutProps) {
       <Details doc={doc} accent={accent}/>
     </div>
     <Items doc={doc} accent={accent} money={money} minimal/>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} outline/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} outline/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }
@@ -290,9 +291,9 @@ function GoldBlackLayout({ doc, accent, money, totals }: LayoutProps) {
       <Details doc={doc} accent={accent}/>
     </div>
     <div className="mt-5"><Items doc={doc} accent={accent} money={money} dark/></div>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money} dark/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }
@@ -337,9 +338,9 @@ function HousingLayout({ doc, accent, money, totals }: LayoutProps) {
       <p className="mt-1 text-[.76em] text-slate-500">A clear record for housing, property and home-related services.</p>
     </div>
     <Items doc={doc} accent={accent} money={money}/>
-    <div className="mt-5 flex justify-end"><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money}/></div></div>
+    <div className="mt-5 flex justify-end"><AdjacentPaymentStamp doc={doc}/><div className="w-[64%]"><Summary doc={doc} totals={totals} accent={accent} money={money}/></div></div>
     <ExistingPaidStamp doc={doc}/>
-    <Signature accent={accent}/>
+    <Signature doc={doc} accent={accent}/>
     <Notes doc={doc} accent={accent}/>
   </>
 }

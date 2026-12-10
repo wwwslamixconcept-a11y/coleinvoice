@@ -530,6 +530,7 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     const descriptionHeight = itemDescription ? wrapText(ctx, itemDescription, 360).length * 32 : 0
     estimatedHeight += Math.max(62, nameHeight, descriptionHeight) + 24
   }
+  if (signatureImage) estimatedHeight += 150
   if (doc.customization?.showNotes !== false) estimatedHeight += Math.max(0, wrapText(ctx, doc.notes || '', 470).length - 1) * 34
   if (doc.customization?.showPaymentMethod !== false) estimatedHeight += Math.max(0, wrapText(ctx, doc.payment_method || '', 470).length - 1) * 34
   const scale = Math.min(1, 13200 / estimatedHeight)
@@ -839,18 +840,20 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   ctx.fillStyle = '#FFFFFF'
   ctx.font = `800 ${21 * fontScale}px Arial, sans-serif`
   ctx.textAlign = 'left'
-  ctx.fillText(doc.type === 'invoice' ? 'BALANCE DUE' : doc.type === 'receipt' ? 'TOTAL PAID' : 'ESTIMATED TOTAL', summaryX + 22, y + 53)
+  const completed = doc.type === 'invoice' && doc.status === 'paid' && balance === 0
+  ctx.fillText(doc.type === 'invoice' ? (completed ? 'PAYMENT COMPLETED' : 'BALANCE DUE') : doc.type === 'receipt' ? 'TOTAL PAID' : 'ESTIMATED TOTAL', summaryX + 22, y + 53, summaryW * .58 - 22)
   ctx.font = `900 ${26 * fontScale}px Arial, sans-serif`
   ctx.textAlign = 'right'
-  ctx.fillText(formatCurrency(doc.type === 'invoice' ? balance : total, doc.currency), WIDTH - MARGIN - 22, y + 53)
+  ctx.fillText(formatCurrency(completed ? amountPaid : doc.type === 'invoice' ? balance : total, doc.currency), WIDTH - MARGIN - 22, y + 53)
   ctx.textAlign = 'left'
+  const summaryBottom = y + 86
   y += 142
   if (printWorks && printReference) y = Math.max(y, mockupTop + 244)
 
   if (doc.customization?.showPaidStamp !== false && doc.type === 'invoice' && (doc.status === 'paid' || doc.status === 'partially_paid')) {
-    const stampCenterY = y + (doc.status === 'paid' ? 75 : 46)
-    drawStamp(ctx, doc.status, WIDTH / 2, stampCenterY, fontScale)
-    y += doc.status === 'paid' ? 180 : 125
+    const stampCenterY = printWorks && printReference ? Math.max(summaryBottom - 43, mockupTop + 310) : summaryBottom - 50
+    drawStamp(ctx, doc.status, (MARGIN + summaryX) / 2, stampCenterY, fontScale)
+    y = Math.max(y, stampCenterY + 100)
   }
 
   const footerLines = [doc.customization?.showPaymentMethod !== false && doc.payment_method ? `Payment details: ${doc.payment_method}` : '', doc.customization?.showNotes !== false && doc.notes ? `Notes: ${doc.notes}` : ''].filter(Boolean)
@@ -865,10 +868,13 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
     }
   }
   if (signatureImage && doc.customization?.showSignature !== false) {
-    const signatureWidth = 220
-    const signatureHeight = 72
-    const signatureY = Math.min(y + 10, estimatedHeight - signatureHeight - 70)
-    ctx.drawImage(signatureImage, WIDTH - MARGIN - signatureWidth, Math.max(80, signatureY), signatureWidth, signatureHeight)
+    const maxWidth = 220 * (doc.customization?.signatureSize ?? 75) / 100
+    const ratio = Math.min(maxWidth / signatureImage.width, 72 / signatureImage.height)
+    const signatureWidth = signatureImage.width * ratio, signatureHeight = signatureImage.height * ratio
+    const signatureY = y + 10
+    ctx.drawImage(signatureImage, MARGIN, signatureY, signatureWidth, signatureHeight)
+    ctx.strokeStyle = '#94A3B8'; ctx.beginPath(); ctx.moveTo(MARGIN, signatureY + signatureHeight + 5); ctx.lineTo(MARGIN + 240, signatureY + signatureHeight + 5); ctx.stroke()
+    ctx.textAlign='left';ctx.fillStyle='#64748B';ctx.font='bold 15px Arial';ctx.fillText('AUTHORIZED SIGNATURE', MARGIN, signatureY+signatureHeight+26)
   }
   if (includeWatermark) {
     ctx.fillStyle = '#94A3B8'

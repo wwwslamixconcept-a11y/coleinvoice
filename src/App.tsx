@@ -9,6 +9,7 @@ import Register from './pages/Register'
 import ResetPassword from './pages/ResetPassword'
 import UpdatePassword from './pages/UpdatePassword'
 import Dashboard from './pages/Dashboard'
+import BusinessAnalytics from './pages/BusinessAnalytics'
 import Clients from './pages/Clients'
 import DocumentEditor from './pages/DocumentEditor'
 import DocumentView from './pages/DocumentView'
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/update-password" element={<UpdatePassword />} />
           <Route path="/pricing" element={<Pricing />} />
+          <Route path="/analytics" element={<ProtectedRoute><BusinessAnalytics /></ProtectedRoute>} />
           <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
           <Route
             path="/dashboard"

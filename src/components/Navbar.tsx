@@ -2,7 +2,7 @@ import BrandLogo from './BrandLogo'
 import InstallApp from './InstallApp'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { FileText, LogOut, Menu, X, LayoutDashboard, FilePlus, FolderOpen, Settings, Crown, Shield, User, Plus, Users } from 'lucide-react'
+import { FileText, LogOut, Menu, X, LayoutDashboard, FilePlus, FolderOpen, Settings, Crown, Shield, User, Plus, Users, BarChart3 } from 'lucide-react'
 import { useState } from 'react'
 
 export default function Navbar() {
@@ -19,6 +19,7 @@ export default function Navbar() {
     { to: '/pricing', label: 'Upgrade', icon: Crown },
     { to: '/settings', label: 'More', icon: Menu },
     { to: '/clients', label: 'Clients', icon: Users },
+    { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   ]
 
   const handleSignOut = async () => { await signOut(); navigate('/') }

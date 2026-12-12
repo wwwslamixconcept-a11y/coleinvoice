@@ -103,6 +103,7 @@ export default function Pricing() {
     'Unlimited PDF downloads',
     `No ${brandName} watermark`,
     'Additional premium template colors',
+    'Business Analytics dashboard',
   ]
 
   if (loading) {

@@ -84,6 +84,9 @@ export default function Dashboard() {
         </div>
       )}
 
+      <Link to="/analytics" className="card mb-6 flex items-center justify-between gap-4 p-5 transition-colors hover:border-brand-300">
+        <div className="flex items-center gap-3"><TrendingUp className="h-8 w-8 shrink-0 text-brand-600"/><div><h2 className="font-bold text-slate-900">Business Analytics</h2><p className="text-sm text-slate-500">Track your earnings and payments</p></div></div><span className="shrink-0 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{subscription?.is_premium ? 'View' : 'Premium'}</span>
+      </Link>
       {/* Create cards */}
       <div className="grid gap-4 sm:grid-cols-3">
         {createCards.map((card) => {

@@ -93,6 +93,7 @@ export default function AccountSettings() {
         </form>
       </div>
 
+      <Link to="/analytics" className="card mt-6 block p-6 hover:border-brand-300"><h2 className="font-bold text-slate-900">Business Analytics</h2><p className="mt-1 text-sm text-slate-500">Earnings and payment insights · Premium</p></Link>
       {/* Account info */}
       <div className="mt-6 card p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Business Settings</h2>

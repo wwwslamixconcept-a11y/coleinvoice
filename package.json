@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node tests/calculations.cjs"
+    "test": "node tests/calculations.cjs && node tests/analytics.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

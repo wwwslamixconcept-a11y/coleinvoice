@@ -1,3 +1,4 @@
+import { InvoiceAttachment } from './InvoiceAttachment'
 import { SignatureInk } from './SignatureInk'
 import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
@@ -141,12 +142,13 @@ function Summary({ doc, totals, accent, money, dark = false, outline = false }: 
 }
 
 function Notes({ doc, accent }: { doc: DocumentData; accent: string }) {
+  if ((!doc.payment_method || doc.customization?.showPaymentMethod === false) && (!doc.notes || doc.customization?.showNotes === false)) return null
   return (
     <div className="mt-7 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
-      <div className="min-w-0">
+      <div className="min-w-0" data-invoice-option="payment-method">
         {doc.payment_method && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Payment details</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.payment_method}</p></>}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0" data-invoice-option="notes">
         {doc.notes && <><p className="mb-1 text-[.68em] font-extrabold uppercase tracking-wider" style={{ color: accent }}>Terms / Notes</p><p className="whitespace-pre-wrap break-words text-[.75em] leading-relaxed text-slate-500">{doc.notes}</p></>}
       </div>
     </div>
@@ -375,6 +377,7 @@ export default function PremiumInvoicePreview({
       style={{ minHeight: 'min(120vw, 760px)', overflowWrap: 'anywhere', '--invoice-accent': accent } as CSSProperties}
     >
       {body}
+      <InvoiceAttachment doc={doc}/>
     </article>
   )
 }

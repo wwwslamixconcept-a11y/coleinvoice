@@ -1,3 +1,4 @@
+import { InvoiceAttachment } from './InvoiceAttachment'
 import { SignatureInk } from './SignatureInk'
 import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
@@ -148,6 +149,7 @@ function TotalsPanel({ doc, totals, color, money, variant = 'standard' }: {
 }
 
 function DocumentFooter({ doc, accent }: { doc: DocumentData; accent: string }) {
+  if ((!doc.payment_method || doc.customization?.showPaymentMethod === false) && (!doc.notes || doc.customization?.showNotes === false)) return null
   return (
     <div className="invoice-preview-footer mt-7 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
       <div className="min-w-0" data-invoice-option="payment-method">
@@ -380,6 +382,7 @@ export function InvoicePreview({ doc, totals = calculateTotal(doc), template }: 
       style={{ minHeight: 'min(120vw, 760px)', overflowWrap: 'anywhere', '--invoice-accent': selected.color } as CSSProperties}
     >
       {LAYOUTS[selected.layout]({ doc, totals, color: selected.color, money })}
+      <InvoiceAttachment doc={doc}/>
     </article>
   )
 }

@@ -1,3 +1,4 @@
+import { InvoiceAttachment } from './InvoiceAttachment'
 import { SignatureInk } from './SignatureInk'
 import type { CSSProperties } from 'react'
 import type { DocumentData } from '../lib/types'
@@ -164,6 +165,7 @@ export default function CorporateWriteInInvoicePreview({ doc }: { doc: DocumentD
         </ol>
       </section>
 
+      <InvoiceAttachment doc={doc}/>
       <footer data-invoice-option="signature" style={{ display: 'flex', alignItems: 'end', justifyContent: 'space-between', gap: '2em', marginTop: '1.5em', padding: '0 1em 1.8em' }}>
         <div style={{ width: '43%', textAlign: 'center' }}>
           <SignatureInk doc={doc}/><div style={{ height: '2em', borderBottom: `1px solid ${NAVY}` }}/>

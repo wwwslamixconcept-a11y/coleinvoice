@@ -172,6 +172,7 @@ export default function MobileInvoiceCustomizer({
   const [signatureNotice,setSignatureNotice]=useState('')
   const signatureKey=`coleinvoice-signature:${doc.user_id}`
   const customization = resolveInvoiceCustomization(doc.customization)
+  const paymentRecorded = doc.status === 'paid' || doc.status === 'partially_paid' || Number(doc.amount_paid || 0) > 0
   const visibleTemplates = useMemo(
     () => category === 'Recommended'
       ? TEMPLATES
@@ -286,7 +287,7 @@ export default function MobileInvoiceCustomizer({
           <div className="mobile-customizer-tool-panel mobile-customizer-options">
             <div>
               <h2>Invoice Options</h2>
-              <p>Choose which supporting sections appear on your invoice.</p>
+              <p>Choose which supporting sections appear on your invoice. Payment details and notes are automatically hidden after payment is recorded.</p>
             </div>
             {([
               ['showDocumentDetails', 'Document number and dates', 'Show invoice number, issue date and due date.'],
@@ -302,7 +303,8 @@ export default function MobileInvoiceCustomizer({
                 </span>
                 <input
                   type="checkbox"
-                  checked={Boolean(customization[key])}
+                  checked={Boolean(customization[key]) && !(paymentRecorded && (key === 'showPaymentMethod' || key === 'showNotes'))}
+                  disabled={paymentRecorded && (key === 'showPaymentMethod' || key === 'showNotes')}
                   onChange={(event) => updateOption(key, event.target.checked)}
                 />
               </label>

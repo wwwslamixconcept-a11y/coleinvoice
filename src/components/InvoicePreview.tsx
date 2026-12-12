@@ -40,14 +40,16 @@ export function InvoicePreview({
   const selected = templateFor(template || doc.template_id)
   const isNewPremiumTemplate = NEW_PREMIUM_TEMPLATES.has(selected.id)
   const customization = resolveInvoiceCustomization(doc.customization)
+  const paymentRecorded = doc.status === 'paid' || doc.status === 'partially_paid' || Number(doc.amount_paid || 0) > 0
+  if (paymentRecorded) doc = { ...doc, payment_method: '', notes: '' }
 
   return (
     <div
       className="invoice-customization-root relative w-full"
       data-font-size={customization.fontSize}
       data-show-document-details={customization.showDocumentDetails}
-      data-show-payment-method={customization.showPaymentMethod}
-      data-show-notes={customization.showNotes}
+      data-show-payment-method={!paymentRecorded && customization.showPaymentMethod}
+      data-show-notes={!paymentRecorded && customization.showNotes}
       data-show-paid-stamp={customization.showPaidStamp}
       data-show-signature={customization.showSignature}
       style={{ '--invoice-font-scale': customization.fontSize === 'small' ? 0.9 : customization.fontSize === 'large' ? 1.12 : 1 } as CSSProperties}

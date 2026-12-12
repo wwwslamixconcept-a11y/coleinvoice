@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { Crown, Download, FileImage, FileText, MoreHorizontal, Pencil, Share2, SlidersHorizontal, ZoomIn, Wallet, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { getPdfDownloadStatus, getSubscriptionStatus, recordPdfDownload, type PdfDownloadStatus } from '../lib/subscription'
-import { generatePDF } from '../lib/pdf'
-import { generateInvoiceImage, deliverFile } from '../lib/image'
+import { previewImageFile, previewPdfFile } from '../lib/previewExport'
+import { deliverFile } from '../lib/image'
 import { calculateTotal, formatCurrency, generateDocNumber } from '../lib/calculations'
 import type { DocumentData, InvoicePayment } from '../lib/types'
 import { InvoicePreview } from '../components/InvoicePreview'
@@ -25,6 +25,8 @@ export default function DocumentView() {
   const location = useLocation()
   const [notification, setNotification] = useState({ message: '', success: false })
   const { message: notice, success: noticeSuccess } = notification
+  const previewRef = useRef<HTMLDivElement>(null)
+  const [preparedPdf, setPreparedPdf] = useState<File | null>(null)
   const [preparedImage, setPreparedImage] = useState<File | null>(null)
   const setNotice = (message: string, success = false) => setNotification({ message, success })
   useEffect(() => {
@@ -130,6 +132,7 @@ export default function DocumentView() {
 
   async function openExportSheet(kind: 'share' | 'download') {
     setPreparedImage(null)
+    setPreparedPdf(null)
     setSheet(kind)
     setPdfUsage(null)
     setUsageLoading(true)
@@ -147,7 +150,7 @@ export default function DocumentView() {
       if (templateFor(doc.template_id).premium && !subscription.is_premium) {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
-      const file = await generateInvoiceImage(doc, !subscription.is_premium)
+      const file = await previewImageFile(previewRef.current, doc, !subscription.is_premium)
       if (action === 'share') { setPreparedImage(file); return }
       const result = await deliverFile(file, action)
       setSheet('')
@@ -181,8 +184,7 @@ export default function DocumentView() {
       if (templateFor(doc.template_id).premium && !subscription.is_premium) {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
-      const pdf = await generatePDF(doc, !subscription.is_premium, window.location.origin)
-      const file = new File([pdf.output('blob')], `${doc.doc_number}.pdf`, { type: 'application/pdf' })
+      const file = await previewPdfFile(previewRef.current, doc, !subscription.is_premium)
       const result = await recordPdfDownload()
       if (!result) throw new Error('Could not verify your PDF allowance. Check your connection and try again.')
       if (!result.allowed) {
@@ -190,14 +192,26 @@ export default function DocumentView() {
         throw new Error('Your monthly PDF limit has been reached. Image downloads and sharing are still unlimited.')
       }
       if (result.needs_watermark === subscription.is_premium) throw new Error('Your plan status changed. Please retry the PDF export.')
+      if (action === 'share') { setPreparedPdf(file); await refreshPdfUsage().catch(() => undefined); return }
       const delivery = await deliverFile(file, action)
       await refreshPdfUsage().catch(() => undefined)
       setSheet('')
-      if (action === 'share' && delivery === 'downloaded') setNotice('PDF downloaded. Sharing is not available in this browser.', true)
-      else if (action === 'download' && delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.', true)
-      else if (action === 'download') setNotice('PDF downloaded successfully.', true)
+      if (delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.', true)
+      else setNotice('PDF downloaded successfully.', true)
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'PDF export failed.')
+    } finally { setBusy(false) }
+  }
+
+  async function sharePreparedPdf() {
+    if (!preparedPdf || busy) return
+    setBusy(true)
+    try {
+      const result = await deliverFile(preparedPdf, 'share')
+      setPreparedPdf(null); setSheet('')
+      setNotice(result === 'shared' ? 'Share request completed.' : 'PDF downloaded. Open it from your downloads to share manually.', true)
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Could not share the PDF.')
     } finally { setBusy(false) }
   }
 
@@ -331,7 +345,7 @@ export default function DocumentView() {
   return <div className="mx-auto max-w-5xl px-4 pb-5">
     <ScreenHeader title={isCorporateWriteIn ? 'Corporate Write-In Invoice' : isBlankTemplate ? 'Blank Invoice' : doc.doc_number} right={<><Link to="/pricing" className="icon-button" aria-label="Premium"><Crown className="text-amber-500"/></Link><button className="icon-button" aria-label="Zoom preview" onClick={() => setZoom(value => !value)}><ZoomIn size={21}/></button></>}/>
     <div className={`grid gap-5 ${zoom ? '' : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'}`}>
-      <div className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
+      <div ref={previewRef} className="rounded-2xl bg-[#e5eaf3] p-3 sm:p-6"><InvoicePreview doc={doc}/></div>
       <div className="space-y-3">
         {notice && <Notice success={noticeSuccess}>{notice}</Notice>}
         <section className="workspace-card p-5">
@@ -409,9 +423,9 @@ export default function DocumentView() {
           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
         </button>
 
-        <button disabled={busy || pdfDisabled} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${pdfDisabled ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 grayscale' : 'border-slate-200 bg-white hover:bg-slate-50'}`} onClick={() => void exportPdf(sheet === 'share' ? 'share' : 'download')}>
+        <button disabled={busy || (pdfDisabled && !(sheet === 'share' && preparedPdf))} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${pdfDisabled && !(sheet === 'share' && preparedPdf) ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 grayscale' : 'border-slate-200 bg-white hover:bg-slate-50'}`} onClick={() => void (sheet === 'share' && preparedPdf ? sharePreparedPdf() : exportPdf(sheet === 'share' ? 'share' : 'download'))}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-600"><FileText size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? 'Share as PDF' : 'Download as PDF'}</strong><span className="mt-1 block text-xs">{usageLoading ? 'Checking monthly PDF allowance…' : pdfUsage?.is_premium ? 'Premium · Unlimited PDF exports' : pdfUsage ? `${pdfUsage.used} of ${pdfUsage.limit} PDF exports used this month` : 'Could not verify your PDF allowance'}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? (preparedPdf ? 'PDF ready — tap to share' : 'Share as PDF') : 'Download as PDF'}</strong><span className="mt-1 block text-xs">{usageLoading ? 'Checking monthly PDF allowance…' : pdfUsage?.is_premium ? 'Premium · Unlimited PDF exports' : pdfUsage ? `${pdfUsage.used} of ${pdfUsage.limit} PDF exports used this month` : 'Could not verify your PDF allowance'}</span></span>
           {pdfUsage?.is_premium ? <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span> : <span className="text-xs font-bold">{pdfUsage ? `${pdfUsage.remaining} left` : '—'}</span>}
         </button>
         {usageError && <Notice>{usageError}</Notice>}

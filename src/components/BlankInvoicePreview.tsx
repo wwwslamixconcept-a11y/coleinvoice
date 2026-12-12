@@ -1,3 +1,5 @@
+import { SignatureInk } from './SignatureInk'
+import { InvoiceAttachment } from './InvoiceAttachment'
 import type { DocumentData } from '../lib/types'
 
 const WRITE_IN_FIELDS = ['Name', 'Address', 'Phone', 'Email'] as const
@@ -101,10 +103,11 @@ export default function BlankInvoicePreview({ doc }: { doc: DocumentData }) {
           <p className="mt-2 text-[.7em] font-bold uppercase tracking-[.1em] text-slate-600">Date</p>
         </div>
         <div className="pt-5">
-          <div className="border-b border-slate-700"/>
+          <SignatureInk doc={doc}/><div className="border-b border-slate-700"/>
           <p className="mt-2 text-[.7em] font-bold uppercase tracking-[.1em] text-slate-600">Authorized Signature</p>
         </div>
       </footer>
+      <InvoiceAttachment doc={doc}/>
     </article>
   )
 }

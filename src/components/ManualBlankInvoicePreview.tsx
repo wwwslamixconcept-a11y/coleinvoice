@@ -1,3 +1,5 @@
+import { SignatureInk } from './SignatureInk'
+import { InvoiceAttachment } from './InvoiceAttachment'
 import type { CSSProperties, ReactNode } from 'react'
 import type { DocumentData } from '../lib/types'
 
@@ -478,7 +480,7 @@ export default function ManualBlankInvoicePreview({
         paddingTop: 16,
         borderTop: `1px solid ${C.line}`,
       }}>
-        <WriteLine label="Prepared by / signature" lineHeight={31} />
+        <div><SignatureInk doc={doc}/><WriteLine label="Prepared by / signature" lineHeight={31} /></div>
         <WriteLine label="Customer signature" lineHeight={31} />
       </footer>
 
@@ -498,6 +500,7 @@ export default function ManualBlankInvoicePreview({
         <span>COLEINVOICE · MANUAL FILL-IN</span>
         <span>COMPLETE THE BLANK FIELDS BY HAND</span>
       </div>
+      <InvoiceAttachment doc={doc}/>
     </article>
   )
 }

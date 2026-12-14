@@ -36,6 +36,9 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification('ColeInvoice Admin', {
     body: 'New subscription payment proof submitted. Sign in to review.',
     icon: '/icons/icon-192.png', tag: 'coleinvoice-payment-' + id,
+    silent: false,
+    vibrate: [250, 150, 250],
+    requireInteraction: true,
     data: { url: '/admin' }
   }));
 });

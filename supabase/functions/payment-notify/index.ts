@@ -39,7 +39,7 @@ Deno.serve(async req=>{
           try{
             const url=new URL(d.endpoint)
             if(url.protocol!=='https:'||url.port||url.username||url.password||!(/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|.*\.push\.apple\.com|web\.push\.apple\.com)$/.test(url.hostname)))throw new Error('Unsupported push provider')
-            await webpush.sendNotification(d.subscription,JSON.stringify({id:p.id}),{TTL:3600,timeout:10000})
+            await webpush.sendNotification(d.subscription,JSON.stringify({id:p.id}),{TTL:3600,timeout:10000,urgency:'high'})
             results.push({channel:'push',ok:true})
           }catch(e){const status=(e as {statusCode?:number}).statusCode;if(status===404||status===410)await db.from('admin_push_devices').delete().eq('endpoint',d.endpoint);results.push({channel:'push',ok:false,status:status||0})}
         }))

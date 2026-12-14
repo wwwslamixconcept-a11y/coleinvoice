@@ -29,3 +29,17 @@ self.addEventListener('fetch', event => {
     );
   }));
 });
+
+self.addEventListener('push', event => {
+  let id = 'payment';
+  try { id = String(event.data.json().id || id); } catch (_) {}
+  event.waitUntil(self.registration.showNotification('ColeInvoice Admin', {
+    body: 'New subscription payment proof submitted. Sign in to review.',
+    icon: '/icons/icon-192.png', tag: 'coleinvoice-payment-' + id,
+    data: { url: '/admin' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/admin'));
+});

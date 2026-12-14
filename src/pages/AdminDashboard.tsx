@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '../lib/auth'
+import AdminPaymentNotifications from '../components/AdminPaymentNotifications'
 import { supabase } from '../lib/supabase'
 import { Users, Crown, Clock, CheckCircle, X, DollarSign, TrendingUp, Settings, Shield, AlertCircle, Save } from 'lucide-react'
 import type { UserProfile, PaymentRequest, Subscription, AdminSettings } from '../lib/types'
@@ -139,6 +140,7 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
           <p className="text-sm text-slate-600">Manage users, payments, and settings</p>
         </div>
+        <AdminPaymentNotifications key={profile?.id} onReview={()=>{setTab('payments');void loadData()}}/>
       </div>
 
       {error && (

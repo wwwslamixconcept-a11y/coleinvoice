@@ -1,6 +1,7 @@
 import type { DocumentData } from './types'
 import { calculateTotal, formatCurrency } from './calculations'
 import { templateFor } from './templates'
+import { invoiceNotes } from './editorPreferences'
 
 const WIDTH = 1200
 const MARGIN = 76
@@ -492,6 +493,7 @@ async function generateBlankInvoiceImage(doc: DocumentData, includeWatermark: bo
 }
 
 export async function generateInvoiceImage(doc: DocumentData, includeWatermark = true): Promise<File> {
+  doc = { ...doc, notes: invoiceNotes(doc) }
   if (templateFor(doc.template_id).id === 'corporate-write-in') return generateCorporateWriteInImage(doc, includeWatermark)
   if (templateFor(doc.template_id).id === 'blank') return generateBlankInvoiceImage(doc, includeWatermark)
   const canvas = document.createElement('canvas')

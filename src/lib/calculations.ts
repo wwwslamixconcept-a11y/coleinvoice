@@ -70,12 +70,28 @@ export function generateDocNumber(type: string): string {
   return `${prefix}-${year}-${random}`
 }
 
+// Date-only arithmetic avoids daylight-saving and timezone shifts.
+export function invoiceDueDate(issueDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) return null
+  const date = new Date(`${issueDate}T00:00:00Z`)
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== issueDate) return null
+  date.setUTCDate(date.getUTCDate() + 7)
+  const result = date.toISOString().slice(0, 10)
+  return /^\d{4}-\d{2}-\d{2}$/.test(result) ? result : null
+}
+
+export function localDateToday(): string {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
+}
+
 export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate'): Omit<DocumentData, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
+  const issueDate = localDateToday()
   return {
     type,
     doc_number: generateDocNumber(type),
-    issue_date: new Date().toISOString().split('T')[0],
-    due_date: null,
+    issue_date: issueDate,
+    due_date: type === 'invoice' ? invoiceDueDate(issueDate) : null,
     currency: 'NGN',
     from_name: '',
     from_email: '',

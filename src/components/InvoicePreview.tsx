@@ -4,6 +4,7 @@ import { resolveInvoiceCustomization } from '../lib/types'
 import './invoice-customization.css'
 import './invoice-logo-round.css'
 import { calculateTotal } from '../lib/calculations'
+import { invoiceNotes } from '../lib/editorPreferences'
 import { templateFor } from '../lib/templates'
 import { InvoicePreview as ExistingInvoicePreview } from './InvoicePreviewBase'
 import PremiumInvoicePreview from './PremiumInvoicePreview'
@@ -41,7 +42,7 @@ export function InvoicePreview({
   const isNewPremiumTemplate = NEW_PREMIUM_TEMPLATES.has(selected.id)
   const customization = resolveInvoiceCustomization(doc.customization)
   const paymentRecorded = doc.status === 'paid' || doc.status === 'partially_paid' || Number(doc.amount_paid || 0) > 0
-  if (paymentRecorded) doc = { ...doc, payment_method: '', notes: '' }
+  doc = paymentRecorded ? { ...doc, payment_method: '', notes: '' } : { ...doc, notes: invoiceNotes(doc) }
 
   return (
     <div

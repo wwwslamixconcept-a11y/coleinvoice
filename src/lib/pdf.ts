@@ -3,6 +3,7 @@ import { templateFor } from './templates'
 import { jsPDF } from 'jspdf'
 import type { DocumentData, PrintFormat } from './types'
 import { calculateTotal } from './calculations'
+import { invoiceNotes } from './editorPreferences'
 
 type RGB = [number, number, number]
 const PAGE_W = 210
@@ -480,6 +481,7 @@ async function generateBlankInvoicePDF(doc: DocumentData, needsWatermark: boolea
 }
 
 export async function generatePDF(doc: DocumentData, needsWatermark: boolean, websiteUrl: string): Promise<jsPDF> {
+  doc = { ...doc, notes: invoiceNotes(doc) }
   const template = templateFor(doc.template_id)
   if (template.id === 'corporate-write-in') return await generateCorporateWriteInPDF(doc, needsWatermark, websiteUrl)
   if (template.id === 'blank') return await generateBlankInvoicePDF(doc, needsWatermark, websiteUrl)

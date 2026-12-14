@@ -21,6 +21,7 @@ export interface InvoiceCustomization {
   attachmentSize?: number
   signatureSize?: number
   signatureUrl: string | null
+  demurrageText?: string | null
 }
 
 export const DEFAULT_INVOICE_CUSTOMIZATION: InvoiceCustomization = {

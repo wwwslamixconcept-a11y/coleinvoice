@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/invoice-generator",
+      "destination": "/invoice-generator.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

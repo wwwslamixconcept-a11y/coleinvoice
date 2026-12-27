@@ -1,26 +1,79 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
     <meta name="theme-color" content="#204ed8" />
     <meta name="apple-mobile-web-app-title" content="ColeInvoice" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ColeInvoice — Invoice, Receipt and Estimate Maker</title>
-    <meta name="description" content="Create professional invoices, receipts and estimates. Free and premium plans available." />
+
+    <title>Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice</title>
+    <meta name="description" content="Create professional invoices, receipts and estimates online with ColeInvoice. Choose from 20 templates, add your business logo and download PDFs. Start free today." />
+    <meta name="application-name" content="ColeInvoice" />
+
+    <meta property="og:site_name" content="ColeInvoice" />
+    <meta property="og:title" content="Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice" />
+    <meta property="og:description" content="Create professional invoices, receipts and estimates online with ColeInvoice. Start free today." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice" />
+    <meta name="twitter:description" content="Professional invoicing for freelancers, entrepreneurs and small businesses." />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta property="og:site_name" content="ColeInvoice" />
-    <meta property="og:title" content="ColeInvoice — Invoice, Receipt and Estimate Maker" />
-    <meta property="og:description" content="Create professional invoices, receipts and estimates with ColeInvoice." />
-    <meta property="og:type" content="website" />
+
+    <script>
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      const domain = "https://www.coleinvoice.site";
+
+      if (path === "/" || path === "/pricing") {
+        const canonical = document.createElement("link");
+        canonical.rel = "canonical";
+        canonical.href = domain + path;
+        document.head.appendChild(canonical);
+
+        const ogUrl = document.createElement("meta");
+        ogUrl.setAttribute("property", "og:url");
+        ogUrl.content = domain + path;
+        document.head.appendChild(ogUrl);
+      }
+
+      if (path === "/pricing") {
+        document.title = "Affordable Invoice Software Pricing | ColeInvoice";
+        const description = "Explore ColeInvoice free and premium plans for invoices, receipts, estimates and professional PDF downloads.";
+        document.querySelector('meta[name="description"]').content = description;
+        document.querySelector('meta[property="og:title"]').content = document.title;
+        document.querySelector('meta[property="og:description"]').content = description;
+      }
+
+      if (path === "/") {
+        const schema = document.createElement("script");
+        schema.type = "application/ld+json";
+        schema.textContent = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "ColeInvoice",
+          "url": domain + "/",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "description": "Online invoice, receipt and estimate generator for small businesses and freelancers.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "NGN"
+          }
+        });
+        document.head.appendChild(schema);
+      }
+    </script>
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

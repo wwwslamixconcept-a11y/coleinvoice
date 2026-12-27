@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Free Online Invoice Generator for Small Businesses | ColeInvoice</title>
+<meta name="description" content="Create professional invoices online with ColeInvoice. Choose a template, add your business logo, calculate totals and download PDFs. Start free.">
+<link rel="canonical" href="https://www.coleinvoice.site/invoice-generator">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#204ed8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ColeInvoice">
+<meta property="og:title" content="Free Online Invoice Generator | ColeInvoice">
+<meta property="og:description" content="Create professional invoices for your business. Choose a design, customize details and export a PDF.">
+<meta property="og:url" content="https://www.coleinvoice.site/invoice-generator">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Free Online Invoice Generator | ColeInvoice">
+<meta name="twitter:description" content="Create professional invoices with your own branding and download PDFs.">
+<style>
+:root{--blue:#204ed8;--navy:#10152d;--ink:#202b45;--muted:#53617c;--line:#dce4f1;--pale:#f4f7fe;--white:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:3px solid #7799ff;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:76px}
+.brand{display:inline-flex;align-items:center;text-decoration:none;color:var(--navy);font-weight:800;font-size:19px;gap:9px}
+.brand img{width:36px;height:36px}
+nav{display:flex;align-items:center;gap:23px;font-weight:600}
+nav a{text-decoration:none;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 23px;border-radius:10px;background:var(--blue);color:white;text-decoration:none;font-weight:700;line-height:1.3}
+.btn.light{background:white;border:1px solid var(--line);color:var(--navy)}
+nav .btn{color:white;min-height:40px;padding:10px 16px}
+.hero{background:linear-gradient(115deg,#fff 40%,#eef3ff);padding:80px 0;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:56px;align-items:center}
+h1,h2,h3,p{margin-top:0}
+h1,h2,h3{color:var(--navy);line-height:1.15;letter-spacing:-.035em}
+h1{font-size:clamp(2.5rem,5.4vw,4.25rem);margin-bottom:24px}
+h2{font-size:clamp(1.8rem,3.5vw,2.5rem);margin-bottom:18px}
+h3{font-size:1.18rem}
+.lead{max-width:590px;font-size:1.13rem;color:var(--muted)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.small{font-size:.88rem;color:var(--muted)}
+.invoice{background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 20px 45px #182f6b18;padding:26px;min-width:0;font-size:13px}
+.invoice-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:3px solid var(--blue);padding-bottom:16px;margin-bottom:22px}
+.invoice-name{font-weight:800;font-size:16px;color:var(--navy)}
+.invoice-heading{font-weight:800;color:var(--blue);font-size:21px;letter-spacing:.04em}
+.invoice-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:23px;color:#53617c;font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:var(--pale);color:var(--navy);font-size:11px}
+th:last-child,td:last-child{text-align:right}
+.total{display:flex;justify-content:space-between;padding:14px 10px;margin-top:16px;background:var(--blue);color:white;font-weight:800}
+.sample{margin:12px 0 0;text-align:center;font-size:.75rem;color:var(--muted)}
+section{padding:65px 0}
+section.tint{background:var(--pale)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:24px}
+.card p{color:var(--muted);margin-bottom:0}
+.template{height:164px;border:1px solid var(--line);border-radius:7px;margin-bottom:19px;padding:14px;background:white}
+.template .stripe{width:100%;height:9px;background:var(--blue);margin:0 0 13px}
+.template .line{height:5px;background:#dbe3f0;margin:9px 0}
+.template .line.short{width:55%}
+.template .line.long{width:100%}
+.template .block{height:23px;width:48%;background:var(--blue);margin:16px 0 0 auto}
+.template.green .stripe,.template.green .block{background:#137b69}
+.template.dark .stripe,.template.dark .block{background:var(--navy)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:26px}
+.steps article{border-top:3px solid var(--blue);padding-top:20px}
+.steps p{color:var(--muted)}
+.faq{max-width:800px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{font-weight:700;color:var(--navy);cursor:pointer}
+details p{margin:12px 0 0;color:var(--muted)}
+.end{border-radius:18px;background:var(--navy);color:#e7edff;text-align:center;padding:50px 24px}
+.end h2{color:white}
+.end p{max-width:600px;margin:0 auto 24px}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:.9rem;color:var(--muted)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.footer a{margin-left:16px}
+@media(max-width:780px){.hero{padding:48px 0}.hero-grid{grid-template-columns:1fr;gap:30px}.cards,.steps{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}section{padding:48px 0}nav{gap:12px}nav .login{display:none}.nav{min-height:66px}.brand{font-size:17px}.invoice{padding:18px}.footer a{margin-left:0;margin-right:15px}}
+@media(max-width:380px){nav .plans{display:none}.invoice-heading{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap nav">
+<a class="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="">ColeInvoice</a>
+<nav aria-label="Main navigation"><a class="plans" href="/pricing">Pricing</a><a class="login" href="/login">Login</a><a class="btn" href="/register">Start free</a></nav>
+</div>
+</header>
+<main>
+<div class="hero">
+<div class="wrap hero-grid">
+<div>
+<h1>Free online invoice generator for small businesses</h1>
+<p class="lead">Create a professional invoice in minutes. Choose a ready-made design, add your business information and line items, then download a PDF to share with your client.</p>
+<div class="actions"><a class="btn" href="/register">Create invoice for free</a><a class="btn light" href="#templates">Explore designs</a></div>
+<p class="small">Free account required. Includes 5 PDF downloads per month with the free plan.</p>
+</div>
+<figure style="margin:0">
+<div class="invoice" aria-label="Example invoice for a freelance design business">
+<div class="invoice-top"><div><div class="invoice-name">Studio North</div><span>Lagos, Nigeria</span></div><div><div class="invoice-heading">INVOICE</div><span>INV-0012</span></div></div>
+<div class="invoice-meta"><div><strong>Bill to</strong><br>Example Client</div><div><strong>Payment terms</strong><br>Due in 14 days</div></div>
+<table><thead><tr><th scope="col" style="width:62%">Description</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead><tbody><tr><td>Brand design</td><td>1</td><td>₦80,000</td></tr><tr><td>Social media graphics</td><td>2</td><td>₦30,000</td></tr><tr><td>Consultation</td><td>1</td><td>₦15,000</td></tr></tbody></table>
+<div class="total"><span>Total due</span><span>₦125,000</span></div>
+</div>
+<figcaption class="sample">Illustrative invoice example. No real customer information.</figcaption>
+</figure>
+</div>
+</div>
+<section>
+<div class="wrap">
+<h2>How to make an invoice online</h2>
+<div class="steps">
+<article><h3>1. Choose a template</h3><p>Open ColeInvoice and select a design that suits your business. Add your logo and brand details.</p></article>
+<article><h3>2. Enter invoice details</h3><p>Fill in customer information, services or products, quantities, prices, tax and discounts as applicable.</p></article>
+<article><h3>3. Download and share</h3><p>Review your invoice and export a PDF to send to your customer by email or your preferred messaging app.</p></article>
+</div>
+<div class="actions"><a class="btn" href="/register">Start your first invoice</a></div>
+</div>
+</section>
+<section class="tint" id="templates">
+<div class="wrap">
+<h2>Find an invoice style that fits your business</h2>
+<p class="lead">ColeInvoice offers 20 ready-made designs, including free and premium options. These illustrations show different visual styles.</p>
+<div class="cards">
+<article class="card"><div class="template" aria-hidden="true"><div class="stripe"></div><div class="line short"></div><div class="line long"></div><div class="line long"></div><div class="block"></div></div><h3>Classic blue</h3><p>A clean, clear look for everyday products and services.</p></article>
+<article class="card"><div class="template green" aria-hidden="true"><div class="stripe"></div><div class="line short"></div><div class="line long"></div><div class="line long"></div><div class="block"></div></div><h3>Modern green</h3><p>A fresh layout for freelancers, shops and growing brands.</p></article>
+<article class="card"><div class="template dark" aria-hidden="true"><div class="stripe"></div><div class="line short"></div><div class="line long"></div><div class="line long"></div><div class="block"></div></div><h3>Corporate style</h3><p>A polished design for agencies and professional services.</p></article>
+</div>
+<p class="small" style="margin-top:14px">Illustrative design previews, not exact downloadable templates.</p>
+<div class="actions"><a class="btn" href="/register">Browse templates in ColeInvoice</a></div>
+</div>
+</section>
+<section>
+<div class="wrap">
+<h2>What should a professional invoice include?</h2>
+<p>An invoice records what your customer owes for a product or service. Include clear information so both parties understand the amount and payment expectations.</p>
+<ul><li>Your business name, contact information and logo, if available.</li><li>The client name and relevant contact details.</li><li>A unique invoice number, issue date and payment due date.</li><li>A description of products or services, quantities and agreed prices.</li><li>Applicable taxes, discounts, total amount and payment instructions.</li></ul>
+<p>ColeInvoice helps small businesses, online sellers, contractors, freelancers and service providers organize invoices, receipts, estimates and saved customers in one place.</p>
+</div>
+</section>
+<section class="tint">
+<div class="wrap faq">
+<h2>Frequently asked questions</h2>
+<details><summary>Is ColeInvoice free to use?</summary><p>Yes. You can create documents on the free plan and download up to five PDFs per month. Free exports include a ColeInvoice watermark. Premium plans offer additional customization and unlimited PDF downloads.</p></details>
+<details><summary>Can I make an invoice in Nigerian naira?</summary><p>Yes. ColeInvoice supports invoices with amounts in Nigerian naira (₦), as shown in the example on this page.</p></details>
+<details><summary>Can I add my business logo?</summary><p>Yes. You can upload your business logo and select a template to personalize your invoice.</p></details>
+<details><summary>Do I need design skills?</summary><p>No. Choose a ready-made template and fill in your invoice details. ColeInvoice handles the layout and calculations.</p></details>
+<details><summary>What is the difference between an invoice and a receipt?</summary><p>An invoice requests payment for goods or services. A receipt records a payment that has already been received. ColeInvoice supports both document types.</p></details>
+<details><summary>Can I save or edit my invoices later?</summary><p>Yes. Create an account to save and edit your documents and reuse customer information.</p></details>
+</div>
+</section>
+<section>
+<div class="wrap end"><h2>Make your next invoice count.</h2><p>Spend less time on paperwork so you can focus on running your business.</p><a class="btn" href="/register">Create invoice for free</a></div>
+</section>
+</main>
+<footer><div class="wrap footer"><span>© 2026 ColeInvoice</span><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/login">Login</a><a href="/register">Sign up</a></div></div></footer>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Free Online Estimate &amp; Quotation Generator | ColeInvoice</title>
+<meta name="description" content="Create professional business estimates and quotations online with ColeInvoice. Add itemized prices, business branding and client details. Start free and export PDFs.">
+<link rel="canonical" href="https://www.coleinvoice.site/estimate-generator">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#204ed8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ColeInvoice">
+<meta property="og:title" content="Free Online Estimate &amp; Quotation Generator | ColeInvoice">
+<meta property="og:description" content="Create professional business estimates and quotations online with ColeInvoice. Add itemized prices, business branding and client details. Start free and export PDFs.">
+<meta property="og:url" content="https://www.coleinvoice.site/estimate-generator">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Free Online Estimate &amp; Quotation Generator | ColeInvoice">
+<meta name="twitter:description" content="Create professional business estimates and quotations online with ColeInvoice. Add itemized prices, business branding and client details. Start free and export PDFs.">
+<style>
+:root{--blue:#204ed8;--navy:#10152d;--ink:#202b45;--muted:#53617c;--line:#dce4f1;--pale:#f4f7fe;--white:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:3px solid #7799ff;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:76px}
+.brand{display:inline-flex;align-items:center;text-decoration:none;color:var(--navy);font-weight:800;font-size:19px;gap:9px}
+.brand img{width:36px;height:36px}
+nav{display:flex;align-items:center;gap:23px;font-weight:600}
+nav a{text-decoration:none;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 23px;border-radius:10px;background:var(--blue);color:white;text-decoration:none;font-weight:700;line-height:1.3}
+.btn.light{background:white;border:1px solid var(--line);color:var(--navy)}
+nav .btn{color:white;min-height:40px;padding:10px 16px}
+.hero{background:linear-gradient(115deg,#fff 40%,#eef3ff);padding:80px 0;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:56px;align-items:center}
+h1,h2,h3,p{margin-top:0}
+h1,h2,h3{color:var(--navy);line-height:1.15;letter-spacing:-.035em}
+h1{font-size:clamp(2.5rem,5.4vw,4.25rem);margin-bottom:24px}
+h2{font-size:clamp(1.8rem,3.5vw,2.5rem);margin-bottom:18px}
+h3{font-size:1.18rem}
+.lead{max-width:590px;font-size:1.13rem;color:var(--muted)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.small{font-size:.88rem;color:var(--muted)}
+.invoice{background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 20px 45px #182f6b18;padding:26px;min-width:0;font-size:13px}
+.invoice-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:3px solid var(--blue);padding-bottom:16px;margin-bottom:22px}
+.invoice-name{font-weight:800;font-size:16px;color:var(--navy)}
+.invoice-heading{font-weight:800;color:var(--blue);font-size:21px;letter-spacing:.04em}
+.invoice-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:23px;color:#53617c;font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:var(--pale);color:var(--navy);font-size:11px}
+th:last-child,td:last-child{text-align:right}
+.total{display:flex;justify-content:space-between;padding:14px 10px;margin-top:16px;background:var(--blue);color:white;font-weight:800}
+.sample{margin:12px 0 0;text-align:center;font-size:.75rem;color:var(--muted)}
+section{padding:65px 0}
+section.tint{background:var(--pale)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:24px}
+.card p{color:var(--muted);margin-bottom:0}
+.template{height:164px;border:1px solid var(--line);border-radius:7px;margin-bottom:19px;padding:14px;background:white}
+.template .stripe{width:100%;height:9px;background:var(--blue);margin:0 0 13px}
+.template .line{height:5px;background:#dbe3f0;margin:9px 0}
+.template .line.short{width:55%}
+.template .line.long{width:100%}
+.template .block{height:23px;width:48%;background:var(--blue);margin:16px 0 0 auto}
+.template.green .stripe,.template.green .block{background:#137b69}
+.template.dark .stripe,.template.dark .block{background:var(--navy)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:26px}
+.steps article{border-top:3px solid var(--blue);padding-top:20px}
+.steps p{color:var(--muted)}
+.faq{max-width:800px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{font-weight:700;color:var(--navy);cursor:pointer}
+details p{margin:12px 0 0;color:var(--muted)}
+.end{border-radius:18px;background:var(--navy);color:#e7edff;text-align:center;padding:50px 24px}
+.end h2{color:white}
+.end p{max-width:600px;margin:0 auto 24px}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:.9rem;color:var(--muted)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.footer a{margin-left:16px}
+@media(max-width:780px){.hero{padding:48px 0}.hero-grid{grid-template-columns:1fr;gap:30px}.cards,.steps{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}section{padding:48px 0}nav{gap:12px}nav .login{display:none}.nav{min-height:66px}.brand{font-size:17px}.invoice{padding:18px}.footer a{margin-left:0;margin-right:15px}}
+@media(max-width:380px){nav .plans{display:none}.invoice-heading{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="">ColeInvoice</a><nav aria-label="Main navigation"><a class="plans" href="/pricing">Pricing</a><a class="login" href="/login">Login</a><a class="btn" href="/register">Start free</a></nav></div></header>
+<main>
+<div class="hero"><div class="wrap hero-grid">
+<div><h1>Free online estimate and quotation generator</h1><p class="lead">Present your proposed pricing clearly before the work begins. Create an itemized estimate or quotation for your client with a professional layout, then share it as a PDF.</p><div class="actions"><a class="btn" href="/register">Create estimate for free</a><a class="btn light" href="#how">How it works</a></div><p class="small">Free account required. Free plan includes 5 PDF downloads per month with a watermark.</p></div>
+<figure style="margin:0"><div class="invoice" aria-label="Illustrative estimate. Prices are examples only."><div class="invoice-top"><div><div class="invoice-name">Studio North</div><span>Lagos, Nigeria</span></div><div><div class="invoice-heading">ESTIMATE</div><span>EST-0026</span></div></div>
+<div class="invoice-meta"><div><strong>Prepared for</strong><br>Example Client</div><div><strong>Details</strong><br>Proposed project</div></div>
+<table><thead><tr><th scope="col" style="width:62%">Description</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead><tbody><tr><td>Website design</td><td>1</td><td>₦150,000</td></tr><tr><td>Content preparation</td><td>1</td><td>₦45,000</td></tr><tr><td>Project consultation</td><td>1</td><td>₦25,000</td></tr></tbody></table>
+<div class="total"><span>Estimated total</span><span>₦220,000</span></div></div><figcaption class="sample">Illustrative estimate. Prices are examples only.</figcaption></figure>
+</div></div>
+<section id="how"><div class="wrap"><h2>How to prepare a business estimate</h2><div class="steps"><article><h3>1. Choose a layout</h3><p>Start in ColeInvoice and select an estimate design. Add your business information and branding.</p></article><article><h3>2. Enter proposed prices</h3><p>List the products, services or work you expect to deliver. Include quantities, prices and relevant discounts or taxes.</p></article><article><h3>3. Share your estimate</h3><p>Review the scope and proposed total, then download a PDF and share it with your prospective customer.</p></article></div><div class="actions"><a class="btn" href="/register">Create estimate for free</a></div></div></section>
+<section class="tint"><div class="wrap"><h2>Built for everyday business</h2><div class="cards"><article class="card"><h3>Contractors and tradespeople</h3><p>Present itemized proposed costs for jobs and projects.</p></article><article class="card"><h3>Creative professionals</h3><p>Share clear pricing for design, photography or marketing services.</p></article><article class="card"><h3>Suppliers and retailers</h3><p>Prepare quotations for requested products or bulk orders.</p></article></div></div></section>
+<section><div class="wrap"><h2>What should a quotation or estimate contain?</h2><p>A useful estimate explains what you propose to provide and the expected cost. Agree on the final scope and terms with your client before starting.</p><ul><li>Business and prospective customer information</li><li>Estimate number and issue date</li><li>Clear description of the proposed products or work</li><li>Itemized quantities and estimated prices</li><li>Total estimated amount and any relevant terms or validity period</li></ul><p>Once work is agreed and payment is due, prepare an invoice using the invoice generator. <a href="/invoice-generator">Explore the ColeInvoice invoice generator.</a></p></div></section>
+<section class="tint"><div class="wrap faq"><h2>Frequently asked questions</h2><details><summary>Is there a free plan?</summary><p>Yes. ColeInvoice’s free plan includes document creation and up to five PDF downloads per month across document types. Free PDF exports carry a watermark.</p></details><details><summary>Is an estimate the same as a quotation?</summary><p>An estimate generally describes an expected cost, whereas a quotation sets out proposed pricing and terms. The exact commitment depends on the agreement.</p></details><details><summary>Can I create an estimate in Nigerian naira?</summary><p>Yes. ColeInvoice supports amounts in Nigerian naira (₦).</p></details><details><summary>Can I include my logo?</summary><p>Yes. Upload your business logo and choose an available template.</p></details><details><summary>What is the difference between an estimate and an invoice?</summary><p>An estimate sets out proposed pricing. An invoice requests payment for goods or services.</p></details><details><summary>Can I share the estimate as a PDF?</summary><p>Yes. Create a free account, prepare the estimate and download it as a PDF within your plan’s allowance.</p></details></div></section>
+<section><div class="wrap end"><h2>Prepare your next quotation with confidence.</h2><p>Choose a ready-made design, personalize your document and keep your business organized.</p><a class="btn" href="/register">Create estimate for free</a></div></section>
+</main>
+<footer><div class="wrap footer"><span>© 2026 ColeInvoice</span><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/login">Login</a><a href="/register">Sign up</a></div><div><a href="/invoice-generator">Invoice generator</a> · <a href="/receipt-generator">Receipt generator</a></div></div></footer>
+</body>
+</html>

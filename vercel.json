@@ -5,6 +5,14 @@
       "destination": "/invoice-generator.html"
     },
     {
+      "source": "/receipt-generator",
+      "destination": "/receipt-generator.html"
+    },
+    {
+      "source": "/estimate-generator",
+      "destination": "/estimate-generator.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -266,6 +266,17 @@ export default function Home() {
         <p className="mt-3 text-slate-600">Start free and explore Premium when you need more downloads and customization.</p>
         <Link to="/register" className="btn-primary mt-6">Get started <ArrowRight size={18}/></Link>
       </section>
+
+      <nav aria-label="Free business document generators" className="border-t border-slate-100 px-5 py-8 text-center">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-sm font-semibold text-slate-700">Free business tools</h2>
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-medium text-brand-600">
+            <li><a href="/invoice-generator" className="underline-offset-4 hover:underline">Free Invoice Generator</a></li>
+            <li><a href="/receipt-generator" className="underline-offset-4 hover:underline">Free Receipt Generator</a></li>
+            <li><a href="/estimate-generator" className="underline-offset-4 hover:underline">Free Estimate Generator</a></li>
+          </ul>
+        </div>
+      </nav>
     </div>
   )
 }

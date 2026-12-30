@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { getPdfDownloadStatus, getSubscriptionStatus, recordPdfDownload, type PdfDownloadStatus } from '../lib/subscription'
 import { previewImageFile, previewPdfFile } from '../lib/previewExport'
-import { deliverFile } from '../lib/image'
+import { deliverFile, isIOSDevice } from '../lib/image'
 import { calculateTotal, formatCurrency, generateDocNumber } from '../lib/calculations'
 import type { DocumentData, InvoicePayment } from '../lib/types'
 import { InvoicePreview } from '../components/InvoicePreview'
@@ -116,6 +116,8 @@ export default function DocumentView() {
     return () => { active = false }
   }, [refreshDocument, user?.id])
 
+  useEffect(() => { setPreparedImage(null); setPreparedPdf(null) }, [doc])
+
   const refreshPdfUsage = useCallback(async () => {
     setUsageError('')
     try {
@@ -131,6 +133,7 @@ export default function DocumentView() {
   }, [])
 
   async function openExportSheet(kind: 'share' | 'download') {
+    if (busy) return
     setPreparedImage(null)
     setPreparedPdf(null)
     setSheet(kind)
@@ -151,7 +154,7 @@ export default function DocumentView() {
         throw new Error('This invoice uses a Premium template. Renew Premium or select a free template before exporting.')
       }
       const file = await previewImageFile(previewRef.current, doc, !subscription.is_premium)
-      if (action === 'share') { setPreparedImage(file); return }
+      if (action === 'share' || isIOSDevice()) { setPreparedImage(file); return }
       const result = await deliverFile(file, action)
       setSheet('')
       if (result === 'shared') setNotice('Choose Save Image from the share sheet to save the PNG to Photos.', true)
@@ -161,15 +164,15 @@ export default function DocumentView() {
     } finally { setBusy(false) }
   }
 
-  async function sharePreparedImage() {
+  async function deliverPreparedImage() {
     if (!preparedImage || busy) return
     setBusy(true)
     try {
       // Call native sharing directly from the second tap, before any network or canvas work.
-      const result = await deliverFile(preparedImage, 'share')
+      const result = await deliverFile(preparedImage, sheet === 'download' ? 'download' : 'share')
       setPreparedImage(null)
       setSheet('')
-      setNotice(result === 'shared' ? 'Share request completed.' : 'Image downloaded. Open it from your downloads to share manually.', true)
+      setNotice(result === 'shared' ? (sheet === 'download' ? 'Image save/share sheet completed.' : 'Share request completed.') : 'Image downloaded. Open it from your downloads.', true)
     } catch (error) {
       if ((error as Error).name !== 'AbortError') { setSheet(''); setNotice((error as Error).message || 'Could not share the image.') }
     } finally { setBusy(false) }
@@ -192,7 +195,7 @@ export default function DocumentView() {
         throw new Error('Your monthly PDF limit has been reached. Image downloads and sharing are still unlimited.')
       }
       if (result.needs_watermark === subscription.is_premium) throw new Error('Your plan status changed. Please retry the PDF export.')
-      if (action === 'share') { setPreparedPdf(file); await refreshPdfUsage().catch(() => undefined); return }
+      if (action === 'share' || isIOSDevice()) { setPreparedPdf(file); await refreshPdfUsage().catch(() => undefined); return }
       const delivery = await deliverFile(file, action)
       await refreshPdfUsage().catch(() => undefined)
       setSheet('')
@@ -203,13 +206,13 @@ export default function DocumentView() {
     } finally { setBusy(false) }
   }
 
-  async function sharePreparedPdf() {
+  async function deliverPreparedPdf() {
     if (!preparedPdf || busy) return
     setBusy(true)
     try {
-      const result = await deliverFile(preparedPdf, 'share')
+      const result = await deliverFile(preparedPdf, sheet === 'download' ? 'download' : 'share')
       setPreparedPdf(null); setSheet('')
-      setNotice(result === 'shared' ? 'Share request completed.' : 'PDF downloaded. Open it from your downloads to share manually.', true)
+      setNotice(result === 'shared' ? (sheet === 'download' ? 'PDF save/share sheet completed.' : 'Share request completed.') : 'PDF downloaded. Open it from your downloads.', true)
     } catch (error) {
       if ((error as Error).name !== 'AbortError') setNotice((error as Error).message || 'Could not share the PDF.')
     } finally { setBusy(false) }
@@ -415,17 +418,17 @@ export default function DocumentView() {
       </div> : <div className="space-y-2">{['draft', 'unpaid', 'paid'].map(status => <button key={status} className="btn-secondary w-full capitalize" onClick={() => void updateStatus(status)}>{status}</button>)}</div>}
     </Sheet>}
 
-    {(sheet === 'share' || sheet === 'download') && <Sheet title={sheet === 'share' ? 'Share document' : 'Download document'} onClose={() => setSheet('')}>
+    {(sheet === 'share' || sheet === 'download') && <Sheet title={sheet === 'share' ? 'Share document' : 'Download document'} onClose={() => { if (!busy) setSheet('') }}>
       <div className="space-y-3">
-        <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void (sheet === 'share' && preparedImage ? sharePreparedImage() : exportImage(sheet === 'share' ? 'share' : 'download'))}>
+        <button disabled={busy} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition-colors hover:bg-blue-100 disabled:opacity-60" onClick={() => void (preparedImage ? deliverPreparedImage() : exportImage(sheet === 'share' ? 'share' : 'download'))}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-600"><FileImage size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? (preparedImage ? 'Image ready — tap to share' : busy ? 'Preparing image…' : 'Share as Image') : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">{sheet === 'share' && preparedImage ? 'Tap to open your device share menu' : 'High-quality PNG · Unlimited'}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{preparedImage ? (sheet === 'download' ? 'Image ready — tap to save' : 'Image ready — tap to share') : busy ? 'Preparing file…' : sheet === 'share' ? 'Share as Image' : 'Download as Image'}</strong><span className="mt-1 block text-xs text-slate-600">{preparedImage ? 'Tap to open your device share menu' : 'High-quality PNG · Unlimited'}</span></span>
           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span>
         </button>
 
-        <button disabled={busy || (pdfDisabled && !(sheet === 'share' && preparedPdf))} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${pdfDisabled && !(sheet === 'share' && preparedPdf) ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 grayscale' : 'border-slate-200 bg-white hover:bg-slate-50'}`} onClick={() => void (sheet === 'share' && preparedPdf ? sharePreparedPdf() : exportPdf(sheet === 'share' ? 'share' : 'download'))}>
+        <button disabled={busy || (pdfDisabled && !(preparedPdf))} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${pdfDisabled && !(preparedPdf) ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 grayscale' : 'border-slate-200 bg-white hover:bg-slate-50'}`} onClick={() => void (preparedPdf ? deliverPreparedPdf() : exportPdf(sheet === 'share' ? 'share' : 'download'))}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-600"><FileText size={22}/></span>
-          <span className="min-w-0 flex-1"><strong className="block">{sheet === 'share' ? (preparedPdf ? 'PDF ready — tap to share' : 'Share as PDF') : 'Download as PDF'}</strong><span className="mt-1 block text-xs">{usageLoading ? 'Checking monthly PDF allowance…' : pdfUsage?.is_premium ? 'Premium · Unlimited PDF exports' : pdfUsage ? `${pdfUsage.used} of ${pdfUsage.limit} PDF exports used this month` : 'Could not verify your PDF allowance'}</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{preparedPdf ? (sheet === 'download' ? 'PDF ready — tap to save' : 'PDF ready — tap to share') : sheet === 'share' ? 'Share as PDF' : 'Download as PDF'}</strong><span className="mt-1 block text-xs">{usageLoading ? 'Checking monthly PDF allowance…' : pdfUsage?.is_premium ? 'Premium · Unlimited PDF exports' : pdfUsage ? `${pdfUsage.used} of ${pdfUsage.limit} PDF exports used this month` : 'Could not verify your PDF allowance'}</span></span>
           {pdfUsage?.is_premium ? <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">UNLIMITED</span> : <span className="text-xs font-bold">{pdfUsage ? `${pdfUsage.remaining} left` : '—'}</span>}
         </button>
         {usageError && <Notice>{usageError}</Notice>}

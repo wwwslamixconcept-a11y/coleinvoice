@@ -1,0 +1,16 @@
+const ts = require('typescript'), fs = require('node:fs'), assert = require('node:assert/strict'), vm = require('node:vm')
+const output = ts.transpileModule(fs.readFileSync('src/lib/contacts.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+const ctx = { exports: {} }; vm.runInNewContext(output, ctx)
+const { parseVcards } = ctx.exports
+const contacts = parseVcards('BEGIN:VCARD\r\nVERSION:3.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nitem1.TEL;TYPE=CELL:+2348001234567\r\nEMAIL;TYPE=INTERNET:jane@example.com\r\nADR;TYPE=HOME:;;12 Main Street;Lagos;;;Nigeria\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nTEL;VALUE=uri:tel:+123456789\r\nEND:VCARD')
+assert.equal(contacts.length, 2)
+assert.equal(contacts[0].name, 'Jane Smith')
+assert.equal(contacts[0].phone, '+2348001234567')
+assert.equal(contacts[0].email, 'jane@example.com')
+assert.equal(contacts[0].address, '12 Main Street, Lagos, Nigeria')
+assert.equal(contacts[1].name, 'John Doe')
+assert.equal(contacts[1].phone, '+123456789')
+assert.equal(parseVcards('BEGIN:VCARD\nFN:Long name\n continues\nEND:VCARD')[0].name, 'Long namecontinues')
+assert.equal(parseVcards('BEGIN:VCARD\nFN:Smith\\, Jane\nEND:VCARD')[0].name, 'Smith, Jane')
+assert.equal(parseVcards('not a vcard').length, 0)
+console.log('10 contact import assertions passed')

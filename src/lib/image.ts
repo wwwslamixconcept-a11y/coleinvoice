@@ -892,13 +892,17 @@ export async function generateInvoiceImage(doc: DocumentData, includeWatermark =
   return new File([blob], `${safeName}.png`, { type: 'image/png' })
 }
 
+export function isIOSDevice(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
 export async function deliverFile(file: File, action: 'share' | 'download'): Promise<'shared' | 'downloaded'> {
   const nav = navigator as Navigator & {
     canShare?: (data: ShareData) => boolean
     share?: (data: ShareData) => Promise<void>
     standalone?: boolean
   }
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const isIOS = isIOSDevice()
   let canShare = false
   if (typeof nav.share === 'function') {
     try { canShare = !nav.canShare || nav.canShare({ files: [file] }) } catch { canShare = false }

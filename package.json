@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node tests/calculations.cjs && node tests/analytics.cjs"
+    "test": "node tests/calculations.cjs && node tests/analytics.cjs && node tests/contacts.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
+    "html2canvas-pro": "2.8.0",
     "jspdf": "^2.5.2",
     "lucide-react": "^0.400.0",
     "react": "^18.3.1",

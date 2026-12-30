@@ -320,13 +320,14 @@ export default function MobileInvoiceCustomizer({
             </div>
             {doc.logo_url && <img className="mobile-customizer-upload-preview" src={doc.logo_url} alt="Current business logo"/>}
             <div className="mobile-customizer-upload-actions">
-              <button type="button" className="mobile-customizer-primary-action" onClick={() => logoInput.current?.click()}>
+              <button type="button" className="mobile-customizer-primary-action" disabled={saving} onClick={() => logoInput.current?.click()}>
                 <Upload size={16}/> {doc.logo_url ? 'Change logo' : 'Upload logo'}
               </button>
-              {doc.logo_url && <button type="button" className="mobile-customizer-secondary-action" onClick={onRemoveLogo}>Remove</button>}
+              {doc.logo_url && <button type="button" className="mobile-customizer-secondary-action" disabled={saving} onClick={onRemoveLogo}>Remove</button>}
             </div>
             <input
               ref={logoInput}
+              disabled={saving}
               className="mobile-customizer-file-input"
               type="file"
               accept="image/png,image/jpeg,image/webp"

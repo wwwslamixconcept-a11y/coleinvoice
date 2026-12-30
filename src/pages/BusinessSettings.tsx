@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { uploadLogo } from '../lib/storage'
+import { prepareBusinessLogo, snapshotLogo } from '../lib/logo'
 import { Building2, Mail, Save, AlertCircle, CheckCircle, X, Upload, ArrowLeft } from 'lucide-react'
 
 export default function BusinessSettings() {
@@ -17,49 +17,70 @@ export default function BusinessSettings() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
+  const [loadingProfile, setLoadingProfile] = useState(true)
+  const [profileLoadFailed, setProfileLoadFailed] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    setLoadingProfile(true)
+    setProfileLoadFailed(false)
+    setError(null)
+    supabase.from('profiles').select('business_name,business_email,business_phone,business_address,business_logo_url').eq('id', user.id).single().then(({ data, error }) => {
+      if (!active) return
+      if (error) { setError(error.message); setProfileLoadFailed(true); return }
+      setBusinessName(data.business_name || '')
+      setBusinessEmail(data.business_email || '')
+      setBusinessPhone(data.business_phone || '')
+      setBusinessAddress(data.business_address || '')
+      setLogoUrl(data.business_logo_url || null)
+      setLoadingProfile(false)
+    })
+    return () => { active = false }
+  }, [user?.id])
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file || !user) return
-    setError(null)
-    if (file.size > 2 * 1024 * 1024) {
-      setError('Logo must be under 2MB.')
-      return
-    }
-    setUploading(true)
-    const { url, error: uploadError } = await uploadLogo(file, user.id)
-    setUploading(false)
-    if (uploadError) {
-      setError(uploadError)
-    } else if (url) {
-      setLogoUrl(url)
-      setSuccess('Logo uploaded. Click Save Changes to keep it.')
-    }
+    e.target.value = ''
+    if (!file || !user || saving) return
+    setError(null); setSuccess(null); setUploading(true)
+    try {
+      setLogoUrl(await prepareBusinessLogo(file))
+      setSuccess('Logo ready. Click Save Changes to keep it.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not read the logo.') }
+    finally { setUploading(false) }
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loadingProfile || uploading || saving || !user) return
     setSaving(true)
     setError(null)
     setSuccess(null)
 
-    const { error } = await supabase
+    try {
+    const logoSnapshot = await snapshotLogo(logoUrl)
+    const { data, error } = await supabase
       .from('profiles')
       .update({
         business_name: businessName,
         business_email: businessEmail,
         business_phone: businessPhone,
         business_address: businessAddress,
-        business_logo_url: logoUrl,
+        business_logo_url: logoSnapshot,
       })
-      .eq('id', user!.id)
+      .eq('id', user.id).select('id').single()
 
     if (error) {
       setError(error.message)
     } else {
+      if (!data) throw new Error('Business details could not be saved.')
+      setLogoUrl(logoSnapshot)
       setSuccess('Business details saved. New documents will use them automatically.')
       refreshProfile()
     }
-    setSaving(false)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save business details.') }
+    finally { setSaving(false) }
   }
 
   return (
@@ -87,7 +108,7 @@ export default function BusinessSettings() {
         </div>
       )}
 
-      <form onSubmit={handleSave} className="mt-6 card p-6">
+      {loadingProfile ? <p className="mt-6 text-sm">{profileLoadFailed ? 'Unable to load saved details. Reload this page to try again.' : 'Loading business details…'}</p> : <form onSubmit={handleSave} className="mt-6 card p-6">
         <div className="mb-6">
           <h2 className="mb-3 text-lg font-semibold text-slate-900">Business Logo</h2>
           <div className="flex items-center gap-4">
@@ -102,14 +123,14 @@ export default function BusinessSettings() {
               <label className="btn-secondary cursor-pointer text-sm">
                 <Upload className="h-4 w-4" />
                 {uploading ? 'Uploading...' : 'Upload Logo'}
-                <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={handleLogoUpload} disabled={uploading} />
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoUpload} disabled={uploading || saving} />
               </label>
               {logoUrl && (
-                <button type="button" onClick={() => setLogoUrl(null)} className="mt-2 block text-sm text-red-600 hover:text-red-700">
+                <button type="button" disabled={uploading || saving} onClick={() => setLogoUrl(null)} className="mt-2 block text-sm text-red-600 hover:text-red-700">
                   Remove logo
                 </button>
               )}
-              <p className="mt-2 text-xs text-slate-500">PNG or JPEG, under 2MB.</p>
+              <p className="mt-2 text-xs text-slate-500">PNG, JPEG or WebP, under 8 MB.</p>
             </div>
           </div>
         </div>
@@ -162,11 +183,11 @@ export default function BusinessSettings() {
           </div>
         </div>
 
-        <button type="submit" disabled={saving} className="btn-primary mt-6">
+        <button type="submit" disabled={saving || uploading} className="btn-primary mt-6">
           <Save className="h-4 w-4" />
           {saving ? 'Saving...' : 'Save Changes'}
         </button>
-      </form>
+      </form>}
     </div>
   )
 }

@@ -39,19 +39,19 @@ const PREVIEW_DOCUMENT: DocumentData = {
   doc_number: 'INV-2026-0148',
   issue_date: '2026-12-01',
   due_date: '2026-12-15',
-  currency: 'NGN',
+  currency: 'USD',
   from_name: 'Northstar Creative Studio',
-  from_email: 'hello@northstar.studio',
-  from_phone: '+234 800 000 0148',
-  from_address: 'Victoria Island, Lagos',
+  from_email: 'hello@northstar.example',
+  from_phone: '+1 202 555 0148',
+  from_address: '100 Example Avenue',
   logo_url: null,
   to_name: 'Apex Ventures Ltd.',
   to_email: 'accounts@apexventures.example',
-  to_phone: '+234 800 555 0100',
-  to_address: 'Ikoyi, Lagos',
+  to_phone: '+1 202 555 0100',
+  to_address: '24 Example Street',
   items: [
-    { id: 'preview-1', name: 'Brand identity', description: 'Brand identity and art direction', quantity: 1, unitPrice: 185000 },
-    { id: 'preview-2', name: 'Website design', description: 'Website design and development', quantity: 1, unitPrice: 320000 },
+    { id: 'preview-1', name: 'Brand identity', description: 'Brand identity and art direction', quantity: 1, unitPrice: 1850 },
+    { id: 'preview-2', name: 'Website design', description: 'Website design and development', quantity: 1, unitPrice: 3200 },
   ],
   discount_type: 'fixed',
   discount_value: 0,
@@ -144,6 +144,7 @@ export default function MobileInvoiceCustomizer({
   onCustomizationChange,
   onLogoUpload,
   onSignatureUpload,
+  signatureOptions,
   onRemoveLogo,
   onRemoveSignature,
   onSave,
@@ -158,6 +159,7 @@ export default function MobileInvoiceCustomizer({
   onCustomizationChange: (patch: Partial<InvoiceCustomization>) => void
   onLogoUpload: (file: File) => void
   onSignatureUpload: (file: File) => void
+  signatureOptions: ReactNode
   onRemoveLogo: () => void
   onRemoveSignature: () => void
   onSave: () => void
@@ -169,8 +171,6 @@ export default function MobileInvoiceCustomizer({
   const logoInput = useRef<HTMLInputElement>(null)
   const signatureInput = useRef<HTMLInputElement>(null)
   const [signatureMode,setSignatureMode]=useState<'draw'|'upload'>('draw')
-  const [signatureNotice,setSignatureNotice]=useState('')
-  const signatureKey=`coleinvoice-signature:${doc.user_id}`
   const customization = resolveInvoiceCustomization(doc.customization)
   const paymentRecorded = doc.status === 'paid' || doc.status === 'partially_paid' || Number(doc.amount_paid || 0) > 0
   const visibleTemplates = useMemo(
@@ -355,9 +355,8 @@ export default function MobileInvoiceCustomizer({
               </button>}
               {customization.signatureUrl && <button type="button" className="mobile-customizer-secondary-action" onClick={onRemoveSignature}>Remove</button>}
             </div>
-            {customization.signatureUrl && <><label>Signature size <input type="range" min={35} max={100} value={customization.signatureSize??75} onChange={e=>onCustomizationChange({signatureSize:Number(e.target.value)})}/></label><button type="button" className="mobile-customizer-secondary-action" onClick={()=>{try{localStorage.setItem(signatureKey,customization.signatureUrl!);setSignatureNotice('Signature saved on this device.')}catch{setSignatureNotice('Unable to save signature on this device.')}}}>Save for future invoices</button></>}
-            <div className="mobile-customizer-upload-actions"><button type="button" disabled={saving} className="mobile-customizer-secondary-action" onClick={()=>{try{const saved=localStorage.getItem(signatureKey);if(saved){onCustomizationChange({signatureUrl:saved,showSignature:true});setSignatureNotice('Saved signature applied.')}else setSignatureNotice('No saved signature on this device.')}catch{setSignatureNotice('Unable to read saved signature.')}}}>Use saved signature</button><button type="button" className="mobile-customizer-secondary-action" onClick={()=>{try{localStorage.removeItem(signatureKey);setSignatureNotice('Saved signature cleared.')}catch{setSignatureNotice('Unable to clear saved signature.')}}}>Forget saved signature</button></div>
-            {signatureNotice && <p role="status">{signatureNotice}</p>}
+            {customization.signatureUrl && <label>Signature size <input type="range" min={35} max={100} value={customization.signatureSize??75} onChange={e=>onCustomizationChange({signatureSize:Number(e.target.value)})}/></label>}
+            {signatureOptions}
             <input
               ref={signatureInput}
               className="mobile-customizer-file-input"

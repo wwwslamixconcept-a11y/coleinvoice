@@ -1,7 +1,7 @@
 const ts = require('typescript'), fs = require('node:fs'), assert = require('node:assert/strict'), vm = require('node:vm')
 const output = ts.transpileModule(fs.readFileSync('src/lib/contacts.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
 const ctx = { exports: {} }; vm.runInNewContext(output, ctx)
-const { parseVcards } = ctx.exports
+const { parseVcards, matchesContact, parseContactText } = ctx.exports
 const contacts = parseVcards('BEGIN:VCARD\r\nVERSION:3.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nitem1.TEL;TYPE=CELL:+2348001234567\r\nEMAIL;TYPE=INTERNET:jane@example.com\r\nADR;TYPE=HOME:;;12 Main Street;Lagos;;;Nigeria\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nTEL;VALUE=uri:tel:+123456789\r\nEND:VCARD')
 assert.equal(contacts.length, 2)
 assert.equal(contacts[0].name, 'Jane Smith')
@@ -14,3 +14,16 @@ assert.equal(parseVcards('BEGIN:VCARD\nFN:Long name\n continues\nEND:VCARD')[0].
 assert.equal(parseVcards('BEGIN:VCARD\nFN:Smith\\, Jane\nEND:VCARD')[0].name, 'Smith, Jane')
 assert.equal(parseVcards('not a vcard').length, 0)
 console.log('10 contact import assertions passed')
+
+const contact={name:'Jane Smith',email:'jane@example.com',phone:'+234 800-123-4567'}
+assert(matchesContact(contact,' JANE '))
+assert(matchesContact(contact,'EXAMPLE.COM'))
+assert(matchesContact(contact,'8001234567'))
+assert(!matchesContact(contact,'Smith45'))
+assert(!matchesContact(contact,'unrelated'))
+assert.equal(parseContactText('Jane Smith\n+2348001234567\njane@example.com').name,'Jane Smith')
+assert.equal(parseContactText('Jane Smith\n+2348001234567\njane@example.com').email,'jane@example.com')
+assert.equal(parseContactText('Name: Jane Smith\nPhone: +2348001234567\nAddress: 12 Main Street').address,'12 Main Street')
+assert.equal(parseContactText('BEGIN:VCARD\nFN:Jane Smith\nEND:VCARD').name,'Jane Smith')
+assert.equal(parseContactText('Email: jane@example.com').phone,undefined)
+console.log('10 saved-client search and smart-paste assertions passed')

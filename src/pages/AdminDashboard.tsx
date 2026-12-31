@@ -1,11 +1,13 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '../lib/auth'
+import AdminPlatformActivity from '../components/AdminPlatformActivity'
+import AdminEmailCampaigns from '../components/AdminEmailCampaigns'
 import AdminPaymentNotifications from '../components/AdminPaymentNotifications'
 import { supabase } from '../lib/supabase'
-import { Users, Crown, Clock, CheckCircle, X, DollarSign, TrendingUp, Settings, Shield, AlertCircle, Save } from 'lucide-react'
+import { Users, Crown, Clock, CheckCircle, X, DollarSign, TrendingUp, Settings, Shield, AlertCircle, Save, Mail, BarChart3 } from 'lucide-react'
 import type { UserProfile, PaymentRequest, Subscription, AdminSettings } from '../lib/types'
 
-type Tab = 'overview' | 'users' | 'payments' | 'subscriptions' | 'settings'
+type Tab = 'overview' | 'users' | 'payments' | 'subscriptions' | 'settings' | 'activity' | 'campaigns'
 
 export default function AdminDashboard() {
   const { profile } = useAuth()
@@ -116,6 +118,8 @@ export default function AdminDashboard() {
   const tabs: { key: Tab; label: string; icon: typeof Users }[] = [
     { key: 'overview', label: 'Overview', icon: TrendingUp },
     { key: 'users', label: 'Users', icon: Users },
+    { key: 'activity', label: 'Activity', icon: BarChart3 },
+    { key: 'campaigns', label: 'Email Campaigns', icon: Mail },
     { key: 'payments', label: 'Payments', icon: DollarSign },
     { key: 'subscriptions', label: 'Subscriptions', icon: Crown },
     { key: 'settings', label: 'Settings', icon: Settings },
@@ -178,6 +182,9 @@ export default function AdminDashboard() {
           )
         })}
       </div>
+
+      {tab === 'activity' && <AdminPlatformActivity/>}
+      {tab === 'campaigns' && <AdminEmailCampaigns/>}
 
       {/* Overview */}
       {tab === 'overview' && (

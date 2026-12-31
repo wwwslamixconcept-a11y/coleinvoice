@@ -1,9 +1,11 @@
 import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import PlatformActivityTracker from './components/PlatformActivityTracker'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
 
 import Home from './pages/Home'
+import EmailUnsubscribe from './pages/EmailUnsubscribe'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ResetPassword from './pages/ResetPassword'
@@ -25,10 +27,12 @@ export default function App() {
   const publicPage = ['/','/login','/register','/reset-password','/pricing'].includes(pathname)
   return (
     <div className={`flex min-h-screen flex-col ${focused ? 'focus-screen' : ''}`}>
+      <PlatformActivityTracker/>
       {!focused && <Navbar />}
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/email-unsubscribe" element={<EmailUnsubscribe />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset-password" element={<ResetPassword />} />

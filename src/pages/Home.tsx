@@ -25,20 +25,21 @@ const sample: DocumentData = {
   created_at: '',
   updated_at: '',
   doc_number: 'INV-2026-0148',
+  currency: 'USD',
   issue_date: '2026-12-02',
   due_date: '2026-12-16',
   from_name: 'Studio North',
-  from_email: 'hello@studionorth.ng',
-  from_phone: '+234 800 000 0148',
-  from_address: 'Victoria Island, Lagos',
+  from_email: 'hello@studionorth.example',
+  from_phone: '+1 202 555 0148',
+  from_address: '100 Example Avenue',
   to_name: 'Acme Studio',
-  to_email: 'accounts@acmestudio.ng',
-  to_phone: '+234 800 555 0100',
-  to_address: 'Ikoyi, Lagos',
+  to_email: 'accounts@acmestudio.example',
+  to_phone: '+1 202 555 0100',
+  to_address: '24 Example Street',
   items: [
-    { id: 'showcase-item-1', description: 'Brand identity design', quantity: 1, unitPrice: 185000 },
-    { id: 'showcase-item-2', description: 'Website design and development', quantity: 1, unitPrice: 320000 },
-    { id: 'showcase-item-3', description: 'Social media design package', quantity: 2, unitPrice: 45000 },
+    { id: 'showcase-item-1', description: 'Brand identity design', quantity: 1, unitPrice: 1850 },
+    { id: 'showcase-item-2', description: 'Website design and development', quantity: 1, unitPrice: 3200 },
+    { id: 'showcase-item-3', description: 'Social media design package', quantity: 2, unitPrice: 450 },
   ],
   status: 'unpaid',
 }
@@ -209,7 +210,7 @@ export default function Home() {
           </h1>
 
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
-            Create professional invoices in minutes with ready-made templates designed for your business. Choose a design, add your details, and download or share your invoice instantly. Manage receipts, estimates and clients, all in one place.
+            Create professional invoices in minutes with ready-made templates designed for your business. Choose a design, add your details, and download or share your invoice instantly. Manage receipts, estimates, clients and invoice balances, all in one place.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -274,6 +275,8 @@ export default function Home() {
             <li><a href="/invoice-generator" className="underline-offset-4 hover:underline">Free Invoice Generator</a></li>
             <li><a href="/receipt-generator" className="underline-offset-4 hover:underline">Free Receipt Generator</a></li>
             <li><a href="/estimate-generator" className="underline-offset-4 hover:underline">Free Estimate Generator</a></li>
+            <li><a href="/invoice-payment-tracker" className="underline-offset-4 hover:underline">Invoice Payment Tracker</a></li>
+            <li><a href="/invoice-generator-nigeria" className="underline-offset-4 hover:underline">Naira Invoice Guide</a></li>
           </ul>
         </div>
       </nav>

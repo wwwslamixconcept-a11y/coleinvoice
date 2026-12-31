@@ -4,7 +4,7 @@ import { BarChart3, Crown, RefreshCw, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { summarize, type AnalyticsData, type Period } from '../lib/analytics'
-import { formatCurrency } from '../lib/calculations'
+import { formatCurrency, DEFAULT_DOCUMENT_CURRENCY } from '../lib/calculations'
 
 const periods: {value:Period;label:string}[] = [{value:'today',label:'Today'},{value:'week',label:'This week'},{value:'month',label:'This month'},{value:'year',label:'This year'},{value:'all',label:'All time'}]
 function Metric({label,value,detail}:{label:string;value:string|number;detail?:string}) {return <div className="card min-w-0 p-4 sm:p-5"><p className="text-sm font-medium text-slate-500">{label}</p><p className="mt-2 break-words text-xl font-bold text-slate-900 sm:text-2xl">{value}</p>{detail&&<p className="mt-1 text-xs text-slate-500">{detail}</p>}</div>}
@@ -20,7 +20,7 @@ export default function BusinessAnalytics(){
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
   const [period,setPeriod]=useState<Period>('week')
-  const [currency,setCurrency]=useState('NGN')
+  const [currency,setCurrency]=useState(DEFAULT_DOCUMENT_CURRENCY)
   useEffect(()=>{
     let cancelled=false
     let request=0
@@ -33,7 +33,7 @@ export default function BusinessAnalytics(){
         if(result.error){if(result.error.code==='42501'){setState('locked');return}throw result.error}
         const payload=result.data as AnalyticsData
         if(!payload||!Array.isArray(payload.documents)||!Array.isArray(payload.payments))throw new Error('Invalid analytics response')
-        setData(payload);setCurrency(old=>payload.documents.some(d=>d.currency===old)?old:payload.documents[0]?.currency||'NGN');setState('ready')
+        setData(payload);setCurrency(old=>payload.documents.some(d=>d.currency===old)?old:payload.documents[0]?.currency||DEFAULT_DOCUMENT_CURRENCY);setState('ready')
       }catch(e){if(!cancelled&&current===request){setError((e as {message?:string})?.message||'Unable to load analytics');setState('error')}}
     }
     if(user)void load()
@@ -42,7 +42,7 @@ export default function BusinessAnalytics(){
     const timer=window.setInterval(recheck,60000)
     return()=>{cancelled=true;window.clearInterval(timer);document.removeEventListener('visibilitychange',recheck)}
   },[user?.id,refresh])
-  const currencies=[...new Set(data?.documents.map(d=>d.currency)||['NGN'])].sort()
+  const currencies=[...new Set(data?.documents.map(d=>d.currency)||[DEFAULT_DOCUMENT_CURRENCY])].sort()
   const money=(v:number)=>formatCurrency(v,currency)
   const stats=data?summarize(data,currency,period):null
   return <div className="mx-auto max-w-7xl px-4 pb-28 pt-7 sm:px-6 lg:px-8">
@@ -52,7 +52,7 @@ export default function BusinessAnalytics(){
     {state==='locked'&&<div className="card mx-auto max-w-xl p-8 text-center"><Lock className="mx-auto h-12 w-12 text-brand-600"/><h2 className="mt-4 text-xl font-bold">Unlock Business Analytics</h2><p className="my-4 text-slate-600">Available exclusively to active Monthly and Yearly Premium subscribers.</p><Link to="/pricing" className="btn-primary">Upgrade to Premium</Link></div>}
     {state==='error'&&<div role="alert" className="card p-6"><h2 className="font-bold text-rose-700">Analytics unavailable</h2><p className="mt-2 break-words text-sm text-slate-600">{error}</p><p className="mt-2 text-sm text-slate-500">If this is a new installation, apply the Business Analytics SQL migration first.</p></div>}
     {state==='ready'&&stats&&<>
-      <div className="mb-5 flex flex-wrap gap-3"><label className="text-sm font-semibold text-slate-700">Period<select className="input mt-1 block rounded-lg border border-slate-300 bg-white p-2" value={period} onChange={e=>setPeriod(e.target.value as Period)}>{periods.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></label><label className="text-sm font-semibold text-slate-700">Currency<select className="input mt-1 block rounded-lg border border-slate-300 bg-white p-2" value={currency} onChange={e=>setCurrency(e.target.value)}>{(currencies.length?currencies:['NGN']).map(c=><option key={c}>{c}</option>)}</select></label></div>
+      <div className="mb-5 flex flex-wrap gap-3"><label className="text-sm font-semibold text-slate-700">Period<select className="input mt-1 block rounded-lg border border-slate-300 bg-white p-2" value={period} onChange={e=>setPeriod(e.target.value as Period)}>{periods.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></label><label className="text-sm font-semibold text-slate-700">Currency<select className="input mt-1 block rounded-lg border border-slate-300 bg-white p-2" value={currency} onChange={e=>setCurrency(e.target.value)}>{(currencies.length?currencies:[DEFAULT_DOCUMENT_CURRENCY]).map(c=><option key={c}>{c}</option>)}</select></label></div>
       <div className="mb-5 rounded-2xl bg-brand-600 p-6 text-white"><p className="text-sm text-brand-100">Total money received · {periods.find(p=>p.value===period)?.label}</p><p className="mt-2 break-words text-3xl font-bold sm:text-4xl">{money(stats.earnings)}</p><p className="mt-2 text-xs text-brand-100">Recorded invoice payments, not invoice face value</p></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Metric label="Today" value={money(stats.today)}/><Metric label="This week" value={money(stats.week)}/><Metric label="This month" value={money(stats.month)}/><Metric label="This year" value={money(stats.year)}/></div>
       <div className="mt-5 grid gap-4 lg:grid-cols-2"><section className="card p-5"><h2 className="flex items-center gap-2 font-bold"><BarChart3 size={20} className="text-brand-600"/> Revenue trend</h2><Bars points={stats.trend} money={money}/></section><section className="card p-5"><h2 className="font-bold">Monthly revenue comparison</h2><p className="mt-1 text-xs text-slate-500">Last six calendar months</p><Bars points={stats.months} money={money}/></section></div>

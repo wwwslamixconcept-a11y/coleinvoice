@@ -12,17 +12,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <title>Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice</title>
-    <meta name="description" content="Create professional invoices, receipts and estimates online with ColeInvoice. Choose from 20 templates, add your business logo and download PDFs. Start free today." />
+    <title>Free Online Invoice Generator | ColeInvoice</title>
+    <meta name="description" content="Create professional invoices, receipts and estimates. Customize your branding, track payments and download PDFs with ease." />
     <meta name="application-name" content="ColeInvoice" />
 
     <meta property="og:site_name" content="ColeInvoice" />
-    <meta property="og:title" content="Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice" />
-    <meta property="og:description" content="Create professional invoices, receipts and estimates online with ColeInvoice. Start free today." />
+    <meta property="og:title" content="Free Online Invoice Generator | ColeInvoice" />
+    <meta property="og:description" content="Create professional invoices, receipts and estimates. Customize your branding, track payments and download PDFs with ease." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Free Invoice, Receipt &amp; Estimate Generator | ColeInvoice" />
-    <meta name="twitter:description" content="Professional invoicing for freelancers, entrepreneurs and small businesses." />
+    <meta name="twitter:title" content="Free Online Invoice Generator | ColeInvoice" />
+    <meta name="twitter:description" content="Create professional invoices, receipts and estimates. Customize your branding, track payments and download PDFs with ease." />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,6 +50,8 @@
         document.querySelector('meta[name="description"]').content = description;
         document.querySelector('meta[property="og:title"]').content = document.title;
         document.querySelector('meta[property="og:description"]').content = description;
+        document.querySelector('meta[name="twitter:title"]').content = document.title;
+        document.querySelector('meta[name="twitter:description"]').content = description;
       }
 
       if (path === "/") {
@@ -62,11 +64,10 @@
           "url": domain + "/",
           "applicationCategory": "BusinessApplication",
           "operatingSystem": "Web",
-          "description": "Online invoice, receipt and estimate generator for small businesses and freelancers.",
+          "description": "Online invoice, receipt and estimate generator with branded PDFs and invoice payment tracking.",
           "offers": {
             "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "NGN"
+            "price": "0"
           }
         });
         document.head.appendChild(schema);

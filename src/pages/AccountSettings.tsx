@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EmailPreferences from '../components/EmailPreferences'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -130,6 +131,8 @@ export default function AccountSettings() {
         </dl>
       </div>
 
+      <EmailPreferences/>
+      <div className="card mt-6 p-6"><h2 className="text-lg font-semibold">Platform activity</h2><p className="mt-2 text-sm text-slate-600">ColeInvoice records basic signed-in activity, broad device category and completed PDF export actions to understand platform usage. The admin activity dashboard shows aggregate document counts and last-active dates, not your private document contents, signatures, or client details.</p></div>
       {/* Danger zone */}
       <div className="mt-6 card border-red-200 p-6">
         <h2 className="mb-2 text-lg font-semibold text-red-900">Sign Out</h2>

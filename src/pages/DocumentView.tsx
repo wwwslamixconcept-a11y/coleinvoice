@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { Crown, Download, FileImage, FileText, MoreHorizontal, Pencil, Share2, SlidersHorizontal, ZoomIn, Wallet, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { recordPlatformActivity } from '../lib/platformActivity'
 import { getPdfDownloadStatus, getSubscriptionStatus, recordPdfDownload, type PdfDownloadStatus } from '../lib/subscription'
 import { previewImageFile, previewPdfFile } from '../lib/previewExport'
 import { deliverFile, isIOSDevice } from '../lib/image'
@@ -197,6 +198,7 @@ export default function DocumentView() {
       if (result.needs_watermark === subscription.is_premium) throw new Error('Your plan status changed. Please retry the PDF export.')
       if (action === 'share' || isIOSDevice()) { setPreparedPdf(file); await refreshPdfUsage().catch(() => undefined); return }
       const delivery = await deliverFile(file, action)
+      recordPlatformActivity('pdf_export')
       await refreshPdfUsage().catch(() => undefined)
       setSheet('')
       if (delivery === 'shared') setNotice('Choose Save to Files from the iPhone share sheet to save your PDF.', true)
@@ -211,6 +213,7 @@ export default function DocumentView() {
     setBusy(true)
     try {
       const result = await deliverFile(preparedPdf, sheet === 'download' ? 'download' : 'share')
+      recordPlatformActivity('pdf_export')
       setPreparedPdf(null); setSheet('')
       setNotice(result === 'shared' ? (sheet === 'download' ? 'PDF save/share sheet completed.' : 'Share request completed.') : 'PDF downloaded. Open it from your downloads.', true)
     } catch (error) {

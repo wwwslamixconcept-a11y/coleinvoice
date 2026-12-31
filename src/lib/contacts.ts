@@ -56,3 +56,28 @@ export function parseVcards(input: string): ContactDetails[] {
   }
   return records
 }
+
+// Client search handles punctuation in international telephone numbers.
+export function matchesContact(contact: Partial<ContactDetails>, query: string): boolean {
+  const q=query.trim().toLowerCase()
+  if(!q)return true
+  if([contact.name,contact.email,contact.phone].some(v=>v?.toLowerCase().includes(q)))return true
+  const digits=q.replace(/\D/g,'')
+  return digits.length>0 && /^[+\d\s().-]+$/.test(q) && (contact.phone||'').replace(/\D/g,'').includes(digits)
+}
+
+// Conservative smart paste: parse labeled lines, email and telephone; let the user verify.
+export function parseContactText(text:string):Partial<ContactDetails>{
+  if(/^\s*BEGIN:VCARD/i.test(text))return parseVcards(text)[0]||{}
+  const out:Partial<ContactDetails>={}
+  const lines=text.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+  for(const line of lines){
+    const field=line.match(/^(name|full name|email|e-mail|phone|tel|telephone|mobile|address|billing address)\s*:\s*(.+)$/i)
+    if(field){const k=field[1].toLowerCase();const v=field[2].trim();if(k.includes('name'))out.name=v;else if(k.includes('mail'))out.email=v;else if(k.includes('address'))out.address=v;else out.phone=v;continue}
+    const email=line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]
+    if(email&&!out.email){out.email=email;continue}
+    if(!out.phone&&/^[+\d\s().-]+$/.test(line)&&line.replace(/\D/g,'').length>=7){out.phone=line;continue}
+    if(!out.name&&/^[\p{L}\p{M}\s.'-]+$/u.test(line)&&line.length<=120)out.name=line
+  }
+  return out
+}

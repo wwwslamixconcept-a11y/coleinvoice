@@ -85,14 +85,24 @@ export function localDateToday(): string {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
 }
 
-export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate'): Omit<DocumentData, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
+export const DEFAULT_DOCUMENT_CURRENCY = 'USD'
+export const CURRENCIES = ['USD', 'NGN', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD']
+
+// Preserve the user's last document currency when it is supported.
+export function resolveDocumentCurrency(previousCurrency?: unknown): string {
+  return typeof previousCurrency === 'string' && CURRENCIES.includes(previousCurrency)
+    ? previousCurrency
+    : DEFAULT_DOCUMENT_CURRENCY
+}
+
+export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate', previousCurrency?: unknown): Omit<DocumentData, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
   const issueDate = localDateToday()
   return {
     type,
     doc_number: generateDocNumber(type),
     issue_date: issueDate,
     due_date: type === 'invoice' ? invoiceDueDate(issueDate) : null,
-    currency: 'NGN',
+    currency: resolveDocumentCurrency(previousCurrency),
     from_name: '',
     from_email: '',
     from_phone: '',
@@ -123,5 +133,3 @@ export function createEmptyDocument(type: 'invoice' | 'receipt' | 'estimate'): O
     status: 'draft',
   }
 }
-
-export const CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD']

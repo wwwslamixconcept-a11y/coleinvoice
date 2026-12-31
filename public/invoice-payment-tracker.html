@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Invoice Payment Tracker &amp; Outstanding Balance Tracker | ColeInvoice</title>
+<meta name="description" content="Track unpaid invoices, partial payments and remaining customer balances with ColeInvoice. Record received payments and keep invoice status up to date.">
+<link rel="canonical" href="https://www.coleinvoice.site/invoice-payment-tracker">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#204ed8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ColeInvoice">
+<meta property="og:title" content="Invoice Payment Tracker &amp; Outstanding Balance Tracker | ColeInvoice">
+<meta property="og:description" content="Track unpaid invoices, partial payments and remaining customer balances with ColeInvoice. Record received payments and keep invoice status up to date.">
+<meta property="og:url" content="https://www.coleinvoice.site/invoice-payment-tracker">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Invoice Payment Tracker &amp; Outstanding Balance Tracker | ColeInvoice">
+<meta name="twitter:description" content="Track unpaid invoices, partial payments and remaining customer balances with ColeInvoice. Record received payments and keep invoice status up to date.">
+<style>
+:root{--blue:#204ed8;--navy:#10152d;--ink:#202b45;--muted:#53617c;--line:#dce4f1;--pale:#f4f7fe;--white:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:3px solid #7799ff;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:76px}
+.brand{display:inline-flex;align-items:center;text-decoration:none;color:var(--navy);font-weight:800;font-size:19px;gap:9px}
+.brand img{width:36px;height:36px}
+nav{display:flex;align-items:center;gap:23px;font-weight:600}
+nav a{text-decoration:none;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 23px;border-radius:10px;background:var(--blue);color:white;text-decoration:none;font-weight:700;line-height:1.3}
+.btn.light{background:white;border:1px solid var(--line);color:var(--navy)}
+nav .btn{color:white;min-height:40px;padding:10px 16px}
+.hero{background:linear-gradient(115deg,#fff 40%,#eef3ff);padding:80px 0;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:56px;align-items:center}
+h1,h2,h3,p{margin-top:0}
+h1,h2,h3{color:var(--navy);line-height:1.15;letter-spacing:-.035em}
+h1{font-size:clamp(2.5rem,5.4vw,4.25rem);margin-bottom:24px}
+h2{font-size:clamp(1.8rem,3.5vw,2.5rem);margin-bottom:18px}
+h3{font-size:1.18rem}
+.lead{max-width:590px;font-size:1.13rem;color:var(--muted)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.small{font-size:.88rem;color:var(--muted)}
+.invoice{background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 20px 45px #182f6b18;padding:26px;min-width:0;font-size:13px}
+.invoice-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:3px solid var(--blue);padding-bottom:16px;margin-bottom:22px}
+.invoice-name{font-weight:800;font-size:16px;color:var(--navy)}
+.invoice-heading{font-weight:800;color:var(--blue);font-size:21px;letter-spacing:.04em}
+.invoice-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:23px;color:#53617c;font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:var(--pale);color:var(--navy);font-size:11px}
+th:last-child,td:last-child{text-align:right}
+.total{display:flex;justify-content:space-between;padding:14px 10px;margin-top:16px;background:var(--blue);color:white;font-weight:800}
+.sample{margin:12px 0 0;text-align:center;font-size:.75rem;color:var(--muted)}
+section{padding:65px 0}
+section.tint{background:var(--pale)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:24px}
+.card p{color:var(--muted);margin-bottom:0}
+.template{height:164px;border:1px solid var(--line);border-radius:7px;margin-bottom:19px;padding:14px;background:white}
+.template .stripe{width:100%;height:9px;background:var(--blue);margin:0 0 13px}
+.template .line{height:5px;background:#dbe3f0;margin:9px 0}
+.template .line.short{width:55%}
+.template .line.long{width:100%}
+.template .block{height:23px;width:48%;background:var(--blue);margin:16px 0 0 auto}
+.template.green .stripe,.template.green .block{background:#137b69}
+.template.dark .stripe,.template.dark .block{background:var(--navy)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:26px}
+.steps article{border-top:3px solid var(--blue);padding-top:20px}
+.steps p{color:var(--muted)}
+.faq{max-width:800px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{font-weight:700;color:var(--navy);cursor:pointer}
+details p{margin:12px 0 0;color:var(--muted)}
+.end{border-radius:18px;background:var(--navy);color:#e7edff;text-align:center;padding:50px 24px}
+.end h2{color:white}
+.end p{max-width:600px;margin:0 auto 24px}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:.9rem;color:var(--muted)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.footer a{margin-left:16px}
+@media(max-width:780px){.hero{padding:48px 0}.hero-grid{grid-template-columns:1fr;gap:30px}.cards,.steps{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}section{padding:48px 0}nav{gap:12px}nav .login{display:none}.nav{min-height:66px}.brand{font-size:17px}.invoice{padding:18px}.footer a{margin-left:0;margin-right:15px}}
+@media(max-width:380px){nav .plans{display:none}.invoice-heading{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.balance-figure{font-variant-numeric:tabular-nums}.balance-figure .invoice-meta{margin-bottom:12px}.meter{height:10px;background:#e8edf6;border-radius:10px;overflow:hidden;margin:16px 0}.meter span{display:block;background:#12815e;height:100%;width:40%}.example-label{color:var(--muted);font-size:.78rem;letter-spacing:.04em}.checklist{padding-left:1.35rem;line-height:1.9}.related-links{display:flex;flex-wrap:wrap;gap:10px 22px}.related-links a{font-weight:600}.example-note{font-size:.85rem;color:var(--muted);margin-top:12px}.narrow{max-width:760px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="">ColeInvoice</a><nav aria-label="Main navigation"><a class="plans" href="/pricing">Pricing</a><a class="login" href="/login">Login</a><a class="btn" href="/register">Start free</a></nav></div></header>
+<main>
+
+<div class="hero"><div class="wrap hero-grid">
+  <div>
+    <h1>Track invoice payments and outstanding balances</h1>
+    <p class="lead">Know what has been invoiced, what has already been paid and what remains outstanding. Record part payments directly on a saved invoice, and keep your client records organized.</p>
+    <div class="actions"><a class="btn" href="/register">Start creating invoices</a><a class="btn light" href="#how">How tracking works</a></div>
+    <p class="small">Sign in to record and review your own invoices. No bank connection is needed.</p>
+  </div>
+  <figure style="margin:0"><div class="invoice balance-figure" aria-label="Example outstanding invoice balance">
+    <div class="invoice-top"><div><div class="invoice-name">Studio North</div><span>Example invoice</span></div><div><div class="invoice-heading">INV-0042</div><span>Partially paid</span></div></div>
+    <div class="invoice-meta"><div><strong>Due date</strong><br>Agreed with client</div><div><strong>Currency</strong><br>USD</div></div>
+    <table><tbody><tr><th scope="row" style="width:62%">Original invoice</th><td>$1,500.00</td></tr><tr><th scope="row">First payment</th><td>$400.00</td></tr><tr><th scope="row">Second payment</th><td>$200.00</td></tr><tr><th scope="row">Amount paid</th><td>$600.00</td></tr></tbody></table>
+    <div class="meter" role="progressbar" aria-label="Payment received" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><span></span></div>
+    <div class="total"><span>Balance remaining</span><span>$900.00</span></div>
+   </div><figcaption class="sample">Illustrative payment record. Your real invoices remain in your account.</figcaption></figure>
+</div></div>
+<section id="how"><div class="wrap"><h2>How to track payments</h2><div class="steps">
+  <article><h3>1. Create and save an invoice</h3><p>Add the agreed items, total and due date. Share the invoice PDF with your customer.</p></article>
+  <article><h3>2. Record the payment received</h3><p>Open the saved invoice and choose Part payment or Pay full balance. Enter the actual amount, date and any relevant payment reference.</p></article>
+  <article><h3>3. Review the balance</h3><p>The invoice shows the amount paid and remaining balance. Use the document list to review unpaid, partially paid and paid invoices.</p></article>
+</div></div></section>
+<section class="tint"><div class="wrap"><h2>Understand the payment status</h2><div class="cards">
+  <article class="card"><h3>Unpaid</h3><p>A saved, issued invoice with no recorded payment. The amount due is still outstanding.</p></article>
+  <article class="card"><h3>Partially paid</h3><p>Some of the agreed amount has been recorded. The remaining balance is the invoice total minus recorded payments.</p></article>
+  <article class="card"><h3>Paid</h3><p>The full invoice balance has been recorded as paid. Review the details before confirming the payment status to your client.</p></article>
+</div><p style="margin-top:24px">Only record money you have actually received. Creating an invoice, marking it due, or sending a PDF does not collect or verify payment.</p></div></section>
+<section><div class="wrap narrow"><h2>A simple way to follow up on outstanding invoices</h2><ol class="checklist"><li>Check the invoice reference and due date.</li><li>Confirm that recent payments are recorded correctly.</li><li>Share the latest invoice or explain the remaining balance to the client.</li><li>After the last payment, record it and confirm the balance is zero.</li></ol><p>When a customer asks for confirmation of a payment received, create a <a href="/receipt-generator">payment receipt</a>. If you are still negotiating the price, create an <a href="/estimate-generator">estimate or quotation</a> instead.</p></div></section>
+<section class="tint"><div class="wrap faq"><h2>Frequently asked questions</h2>
+  <details><summary>Can I record more than one payment on an invoice?</summary><p>Yes. Record payments as they arrive. The invoice displays the amount paid and remaining balance.</p></details>
+  <details><summary>Does tracking connect to my bank?</summary><p>No. Record actual payments you receive; track the balance from those records. ColeInvoice does not automatically verify transfers or process customer invoice payments.</p></details>
+  <details><summary>What if my customer pays a deposit first?</summary><p>Record the deposit as a part payment on the full invoice. Use the displayed balance to see how much remains.</p></details>
+  <details><summary>Can I track amounts in different currencies?</summary><p>Choose the appropriate supported currency when creating each invoice. The payment and balance on that invoice use its selected currency.</p></details>
+  <details><summary>Do I need an account?</summary><p>Yes. Sign in to manage your own invoices and payment records. This public guide only shows example data.</p></details>
+</div></section>
+<section><div class="wrap end"><h2>Keep your invoice balances organized.</h2><p>Create a professional invoice and record payments as they arrive.</p><a class="btn" href="/register">Get started</a></div></section>
+<section class="tint"><div class="wrap"><h2>Related tools</h2><div class="related-links"><a href="/invoice-generator">Online invoice generator</a><a href="/receipt-generator">Receipt maker</a><a href="/estimate-generator">Quotation generator</a><a href="/invoice-generator-nigeria">Naira invoice guide</a></div></div></section>
+
+</main>
+<footer><div class="wrap footer"><span>© 2026 ColeInvoice</span><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/login">Login</a><a href="/register">Sign up</a></div></div></footer>
+</body>
+</html>

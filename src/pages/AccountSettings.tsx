@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import EmailPreferences from '../components/EmailPreferences'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { User, Mail, Save, AlertCircle, CheckCircle, X, Building2 } from 'lucide-react'
+import { User, Mail, Save, AlertCircle, CheckCircle, X, Building2, Lightbulb, Bug, ChevronRight } from 'lucide-react'
 
 export default function AccountSettings() {
   const { user, profile, refreshProfile, signOut } = useAuth()
@@ -131,8 +130,12 @@ export default function AccountSettings() {
         </dl>
       </div>
 
-      <EmailPreferences/>
-      <div className="card mt-6 p-6"><h2 className="text-lg font-semibold">Platform activity</h2><p className="mt-2 text-sm text-slate-600">ColeInvoice records basic signed-in activity, broad device category and completed PDF export actions to understand platform usage. The admin activity dashboard shows aggregate document counts and last-active dates, not your private document contents, signatures, or client details.</p></div>
+      <div className="mt-6 card p-5">
+        <h2 className="mb-2 text-lg font-semibold text-slate-900">Feedback</h2>
+        <Link to="/settings/feedback/feature" className="flex items-center gap-3 rounded-lg py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"><Lightbulb className="h-5 w-5 text-brand-600"/>Request a feature<ChevronRight className="ml-auto h-4 w-4 text-slate-400"/></Link>
+        <Link to="/settings/feedback/error" className="flex items-center gap-3 border-t border-slate-100 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"><Bug className="h-5 w-5 text-brand-600"/>Report an error<ChevronRight className="ml-auto h-4 w-4 text-slate-400"/></Link>
+      </div>
+
       {/* Danger zone */}
       <div className="mt-6 card border-red-200 p-6">
         <h2 className="mb-2 text-lg font-semibold text-red-900">Sign Out</h2>

@@ -15,7 +15,6 @@ export default function Register() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [campaignEmailOptIn,setCampaignEmailOptIn]=useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -32,7 +31,7 @@ export default function Register() {
     }
 
     setLoading(true)
-    const { error, needsConfirmation } = await signUp(email, password, fullName, campaignEmailOptIn)
+    const { error, needsConfirmation } = await signUp(email, password, fullName)
     if (error) {
       setError(error)
       setLoading(false)
@@ -134,7 +133,7 @@ export default function Register() {
               )}
             </div>
 
-            <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1" checked={campaignEmailOptIn} onChange={e=>setCampaignEmailOptIn(e.target.checked)}/>Send me optional ColeInvoice updates and seasonal greetings by email. I can unsubscribe at any time.</label>
+            <p className="text-xs leading-5 text-slate-500">ColeInvoice sends updates and greetings by email. You can unsubscribe using the link in any campaign email.</p>
             <p className="text-xs leading-5 text-slate-500">We record basic signed-in activity and export counts to understand usage; we do not include private document or client contents in activity reports.</p>
             <button type="submit" disabled={loading} className="btn-primary w-full justify-center">
               {loading ? 'Creating account...' : 'Create Free Account'}

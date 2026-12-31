@@ -8,7 +8,7 @@ interface AuthContextType {
   user: User | null
   profile: UserProfile | null
   loading: boolean
-  signUp: (email: string, password: string, fullName: string, campaignEmailOptIn?: boolean) => Promise<{ error: string | null; needsConfirmation?: boolean }>
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null; needsConfirmation?: boolean }>
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<{ error: string | null }>
@@ -58,9 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) await loadProfile(user.id, user.email ?? '')
   }, [user, loadProfile])
 
-  const signUp = useCallback(async (email: string, password: string, fullName: string, campaignEmailOptIn=false) => {
+  const signUp = useCallback(async (email: string, password: string, fullName: string) => {
     const { data, error } = await supabase.auth.signUp({
-      email, password, options: { data: { full_name: fullName, campaign_email_opt_in: campaignEmailOptIn } },
+      email, password, options: { data: { full_name: fullName } },
     })
     if (error) return { error: error.message }
     if (!data.user) return { error: 'Registration failed. Please try again.' }

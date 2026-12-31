@@ -16,7 +16,7 @@ export default function EmailUnsubscribe() {
  return <section className="mx-auto max-w-lg px-5 py-16">
   <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
    <h1 className="text-2xl font-bold text-slate-900">{done?'Unsubscribed':'Email preferences'}</h1>
-   <p className="mt-4 text-slate-600">{done?'You will no longer receive ColeInvoice update and greeting emails. Your account is unchanged.':valid?'Unsubscribe from ColeInvoice updates and greetings? Your account and essential account emails will stay unchanged.':'This unsubscribe link is invalid. You can change your email preferences in your account settings.'}</p>
+   <p className="mt-4 text-slate-600">{done?'You will no longer receive ColeInvoice update and greeting emails. Your account is unchanged.':valid?'Unsubscribe from ColeInvoice updates and greetings? Your account and essential account emails will stay unchanged.':'This unsubscribe link is invalid. Please use the unsubscribe link in a recent ColeInvoice campaign email.'}</p>
    {error&&<p role="alert" className="mt-3 text-red-600">{error}</p>}
    {valid&&!done&&<button className="btn-primary mt-6" disabled={busy} onClick={unsubscribe}>{busy?'Saving…':'Unsubscribe'}</button>}
    <Link to="/" className="mt-5 block text-sm font-medium text-blue-700">Return to ColeInvoice</Link>

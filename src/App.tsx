@@ -18,6 +18,7 @@ import DocumentView from './pages/DocumentView'
 import MyDocuments from './pages/MyDocuments'
 import Pricing from './pages/Pricing'
 import AccountSettings from './pages/AccountSettings'
+import UserFeedback from './pages/UserFeedback'
 import BusinessSettings from './pages/BusinessSettings'
 import AdminDashboard from './pages/AdminDashboard'
 
@@ -88,6 +89,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/settings/feedback/:kind" element={<ProtectedRoute><UserFeedback /></ProtectedRoute>} />
           <Route
             path="/settings/business"
             element={
